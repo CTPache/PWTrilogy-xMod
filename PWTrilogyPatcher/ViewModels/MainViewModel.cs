@@ -66,16 +66,4 @@ public partial class MainViewModel : ViewModelBase
     {
         App.Current?.Shutdown();
     }
-
-    [RelayCommand]
-    private void TKButton()
-    {
-        OpenBrowser("https://twitter.com/Trad_Kurain");
-    }
-
-    [RelayCommand]
-    private void TSButton()
-    {
-        OpenBrowser("https://tradusquare.es");
-    }
 }

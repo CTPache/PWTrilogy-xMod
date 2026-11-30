@@ -65,45 +65,6 @@
 
 			</StackPanel>
 
-			<Grid ShowGridLines="False"
-				  Grid.Row="2"
-				  RowDefinitions="*,2*">
-				<Grid.Styles>
-					<Style Selector="Button.LogoButton">
-					</Style>
-					<Style Selector="Button.LogoButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-						<Setter Property="Background" Value="Transparent" />
-					</Style>
-					<Style Selector="Button.LogoButton:pressed /template/ ContentPresenter">
-						<Setter Property="Background" Value="Transparent" />
-					</Style>
-				</Grid.Styles>
-
-				<Button x:CompileBindings="False"
-						Grid.Row="2"
-						Classes="LogoButton"
-						RenderTransform="None"
-						Cursor="Hand"
-						HorizontalAlignment="Left"
-						Background="Transparent"
-						BorderThickness="-5"
-						Command="{Binding TKButtonCommand}">
-					<Image Source="avares://PWTrilogyPatcher/Assets/logo_tk.png"/>
-				</Button>
-
-				<Button x:CompileBindings="False"
-						Grid.Row="2"
-						Classes="LogoButton"
-						HorizontalAlignment="Right"
-						RenderTransform="None"
-						Cursor="Hand"
-						Background="Transparent"
-						BorderThickness="-5"
-						Command="{Binding TSButtonCommand}">
-					<Image Source="avares://PWTrilogyPatcher/Assets/logo_ts.png"/>
-				</Button>
-			</Grid>
-
 		</Grid>
 	</Panel>
 </UserControl>

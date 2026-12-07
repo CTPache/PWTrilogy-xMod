@@ -23,4 +23,13 @@ public class StorageService : IStorageService
 
         return folder.Count >= 1 ? folder[0] : null;
     }
+
+    public async Task CopyTextAsync(string text)
+    {
+        var clipboard = _target.Clipboard;
+        if (clipboard != null)
+        {
+            await clipboard.SetTextAsync(text);
+        }
+    }
 }

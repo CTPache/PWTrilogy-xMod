@@ -99,11 +99,56 @@ public class PatchProcessAsync
             progress.Report((currentProgress.ToString(), totalCount.ToString()));
         }
 
-        // Step 4: Deploy target-specific platform files (Win64 or Linux)
+        // Step 3.5: Preserve original runtime binaries before Unity 2020 upgrade overwrites them,
+        // and clean up obsolete Unity 2017 assemblies/plugins removed in Unity 2020.3.49f1.
+        await Task.Run(() =>
+        {
+            BackupIfMissing(Path.Combine(oriFolder, "PWAAT.exe"));
+            BackupIfMissing(Path.Combine(oriFolder, "UnityPlayer.dll"));
+
+            string[] obsoleteFiles = new[]
+            {
+                Path.Combine("PWAAT_Data", "level0.resS"),
+                Path.Combine("PWAAT_Data", "Managed", "Mono.Data.Tds.dll"),
+                Path.Combine("PWAAT_Data", "Managed", "UnityEngine.Analytics.dll"),
+                Path.Combine("PWAAT_Data", "Managed", "UnityEngine.Networking.dll"),
+                Path.Combine("PWAAT_Data", "Managed", "UnityEngine.ParticlesLegacyModule.dll"),
+                Path.Combine("PWAAT_Data", "Managed", "UnityEngine.StyleSheetsModule.dll"),
+                Path.Combine("PWAAT_Data", "Managed", "UnityEngine.Timeline.dll"),
+                Path.Combine("PWAAT_Data", "Managed", "UnityEngine.WebModule.dll"),
+            };
+
+            foreach (var rel in obsoleteFiles)
+            {
+                var full = Path.Combine(oriFolder, rel);
+                if (File.Exists(full))
+                {
+                    BackupIfMissing(full);
+                    File.Delete(full);
+                }
+            }
+
+            string pluginsDir = Path.Combine(oriFolder, "PWAAT_Data", "Plugins");
+            if (Directory.Exists(pluginsDir))
+            {
+                string pluginsOri = pluginsDir + "_ori";
+                if (!Directory.Exists(pluginsOri))
+                {
+                    Directory.Move(pluginsDir, pluginsOri);
+                }
+                else
+                {
+                    Directory.Delete(pluginsDir, true);
+                }
+            }
+        });
+
+        // Step 4: Deploy target-specific platform files (Win32, Win64 or Linux)
         string? targetSubfolder = targetPlatform switch
         {
-            TargetPlatform.Win64 => "targets" + Path.DirectorySeparatorChar + "win64",
-            TargetPlatform.Linux => "targets" + Path.DirectorySeparatorChar + "linux",
+            TargetPlatform.Win32 => Path.Combine("targets", "win32"),
+            TargetPlatform.Win64 => Path.Combine("targets", "win64"),
+            TargetPlatform.Linux => Path.Combine("targets", "linux"),
             _ => null
         };
 
@@ -132,12 +177,20 @@ public class PatchProcessAsync
                 {
                     try
                     {
+                        UnixFileMode execMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+                                                UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+                                                UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
+
                         string exePath = Path.Combine(oriFolder, "PWAAT.x86_64");
                         if (File.Exists(exePath))
                         {
-                            File.SetUnixFileMode(exePath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
-                                                         UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
-                                                         UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+                            File.SetUnixFileMode(exePath, execMode);
+                        }
+
+                        string unitySo = Path.Combine(oriFolder, "UnityPlayer.so");
+                        if (File.Exists(unitySo))
+                        {
+                            File.SetUnixFileMode(unitySo, execMode);
                         }
                     }
                     catch (Exception ex)
@@ -150,6 +203,16 @@ public class PatchProcessAsync
 
         DeleteTempFolder();
         return (0, string.Empty);
+    }
+
+    private static void BackupIfMissing(string path)
+    {
+        if (!File.Exists(path)) return;
+        string ori = path + "_ori";
+        if (!File.Exists(ori))
+        {
+            File.Copy(path, ori, false);
+        }
     }
 
     private (int, string) ApplyXdelta(string file, string xdelta, string result, string md5)

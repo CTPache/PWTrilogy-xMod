@@ -32,11 +32,18 @@ public enum GamePlatform
 
 public partial class PatcherViewModel : ViewModelBase
 {
+    public const string LinuxSteamLaunchCommand = "sh -c 'exec ./PWAAT.x86_64' -- %command%";
+
     public string PathWatermark => LocalizationService.Instance.PathWatermark;
     public string VersionLabel => LocalizationService.Instance.VersionLabel;
     public string[] TargetVersions => LocalizationService.Instance.TargetVersions;
     public string PatchButtonText => LocalizationService.Instance.BtnPatch;
     public string BackButtonText => LocalizationService.Instance.BtnBack;
+    public string LaunchCommandText => LinuxSteamLaunchCommand;
+    public string CopyButtonText => _copiedCommand ? LocalizationService.Instance.BtnCopied : LocalizationService.Instance.BtnCopy;
+    public bool ShowLaunchCommandCopy =>
+        PatcherStatus == PatcherStatus.PatchSuccess &&
+        TargetPlatform == TargetPlatform.Linux;
 
     private static bool didForcedUpdate = false;
     private bool detectedPath = false;
@@ -76,8 +83,21 @@ public partial class PatcherViewModel : ViewModelBase
                 break;
             case PatcherStatus.PatchSuccess:
                 Status = LocalizationService.Instance.StatusPatchSuccess;
+                if (TargetPlatform == TargetPlatform.Linux && _launchOptionsStatus.HasValue)
+                {
+                    if (_launchOptionsStatus.Value == LaunchOptionsStatus.Applied ||
+                        _launchOptionsStatus.Value == LaunchOptionsStatus.AlreadySet)
+                    {
+                        Status += $"{Environment.NewLine}{Environment.NewLine}{LocalizationService.Instance.SteamLaunchOptionsApplied}";
+                    }
+                    else if (_launchOptionsStatus.Value == LaunchOptionsStatus.SteamRunningSkipped)
+                    {
+                        Status += $"{Environment.NewLine}{Environment.NewLine}{LocalizationService.Instance.SteamRunningLaunchOptionsWarning}";
+                    }
+                }
                 break;
         }
+        OnPropertyChanged(nameof(ShowLaunchCommandCopy));
     }
 
     public string GamePath
@@ -127,6 +147,8 @@ public partial class PatcherViewModel : ViewModelBase
     }
 
     private PatcherStatus patcherStatus;
+    private LaunchOptionsStatus? _launchOptionsStatus;
+    private bool _copiedCommand;
     private string gamePath = string.Empty;
     private string progressText = string.Empty;
     private string totalText = string.Empty;
@@ -178,12 +200,21 @@ public partial class PatcherViewModel : ViewModelBase
 
         if (updateMode)
         {
-            GamePath = Directory.GetCurrentDirectory();
+            GamePath = !string.IsNullOrWhiteSpace(App.UpdateGameDir)
+                ? App.UpdateGameDir
+                : Directory.GetCurrentDirectory();
+
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            {
+                var detectedWinTarget = DetectInstalledWindowsTarget(GetContentFolder(GamePath));
+                TargetPlatform = detectedWinTarget;
+                SelectedTargetIndex = detectedWinTarget == TargetPlatform.Win64 ? 1 : 0;
+            }
 
             if (!didForcedUpdate)
             {
                 didForcedUpdate = true;
-                StartPatch();
+                _ = StartPatch();
                 return;
             }
 
@@ -220,6 +251,7 @@ public partial class PatcherViewModel : ViewModelBase
         OnPropertyChanged(nameof(TargetVersions));
         OnPropertyChanged(nameof(PatchButtonText));
         OnPropertyChanged(nameof(BackButtonText));
+        OnPropertyChanged(nameof(CopyButtonText));
 
         if (PatcherStatus == PatcherStatus.Downloading)
         {
@@ -251,6 +283,17 @@ public partial class PatcherViewModel : ViewModelBase
         GamePath = folder.TryGetLocalPath();
     }
 
+    [RelayCommand]
+    private async Task CopyLaunchCommand()
+    {
+        var storageService = App.Current?.Services?.GetService<IStorageService>();
+        if (storageService is null) return;
+
+        await storageService.CopyTextAsync(LaunchCommandText);
+        _copiedCommand = true;
+        OnPropertyChanged(nameof(CopyButtonText));
+    }
+
     private bool isDecrypting = false;
 
     [RelayCommand]
@@ -258,6 +301,10 @@ public partial class PatcherViewModel : ViewModelBase
     {
         CanPatch = false;
         StartedPatch = true;
+        _launchOptionsStatus = null;
+        _copiedCommand = false;
+        OnPropertyChanged(nameof(CopyButtonText));
+        OnPropertyChanged(nameof(ShowLaunchCommandCopy));
 
         string? tempDecryptedZip = null;
 
@@ -271,6 +318,11 @@ public partial class PatcherViewModel : ViewModelBase
                 ProgressText = value.Item1;
                 TotalText = value.Item2;
             });
+
+            if (updateMode && App.WaitForPid is int waitPid && waitPid > 0)
+            {
+                await WaitForProcessExitAsync(waitPid, TimeSpan.FromSeconds(8));
+            }
 
             var gamePath = GetContentFolder(GamePath);
             string patchZipPath;
@@ -294,14 +346,26 @@ public partial class PatcherViewModel : ViewModelBase
             else
             {
                 var platform = GetPlatformString();
-                string downloadPath = $"{Directory.GetCurrentDirectory()}{Path.DirectorySeparatorChar}Patch-{platform}.zip";
+                var assetName = $"Patch-{platform}.zip";
+                string downloadPath = updateMode
+                    ? Path.Combine(Path.GetTempPath(), $"Patch-{platform}_{Path.GetRandomFileName()}.zip")
+                    : Path.Combine(Directory.GetCurrentDirectory(), assetName);
 
-                if (!File.Exists(downloadPath))
+                if (updateMode || !File.Exists(downloadPath))
                 {
-                    PatcherStatus = PatcherStatus.Downloading;
+                    var configuredUrl = UpdateConfigService.ResolveConfiguredUrl(gamePath);
+                    if (string.IsNullOrWhiteSpace(configuredUrl))
+                    {
+                        throw new Exception("Update URL is not configured. Provide update_url.txt or set PWAAT_UPDATE_URL.");
+                    }
 
-                    var downloadUrl = $"https://github.com/Traducciones-Kurain/PWTrilogy-ESP/releases/latest/download/Patch-{platform}.zip";
+                    PatcherStatus = PatcherStatus.Downloading;
+                    var downloadUrl = await UpdateConfigService.ResolvePatchAssetDownloadUrlAsync(configuredUrl, assetName);
                     await GetFileAsync(downloadUrl, downloadPath, progress);
+                    if (updateMode)
+                    {
+                        tempDecryptedZip = downloadPath;
+                    }
                 }
 
                 patchZipPath = downloadPath;
@@ -319,18 +383,22 @@ public partial class PatcherViewModel : ViewModelBase
             }
 
             // Configure Steam launch options if applicable
+            _launchOptionsStatus = null;
             try
             {
-                var steamPath = SteamUtils.GetSteamPath();
-                if (!string.IsNullOrWhiteSpace(steamPath))
+                if (GamePlatform == GamePlatform.Steam)
                 {
-                    if (TargetPlatform == TargetPlatform.Linux)
+                    var steamPath = SteamUtils.GetSteamPath();
+                    if (!string.IsNullOrWhiteSpace(steamPath))
                     {
-                        SteamUtils.SetSteamLaunchOptions(steamPath, "787480", "./PWAAT.x86_64 %command%");
-                    }
-                    else
-                    {
-                        SteamUtils.ClearSteamLaunchOptions(steamPath, "787480");
+                        if (TargetPlatform == TargetPlatform.Linux)
+                        {
+                            _launchOptionsStatus = SteamUtils.SetSteamLaunchOptions(steamPath, "787480", LinuxSteamLaunchCommand);
+                        }
+                        else
+                        {
+                            _launchOptionsStatus = SteamUtils.ClearSteamLaunchOptions(steamPath, "787480");
+                        }
                     }
                 }
             }
@@ -341,7 +409,18 @@ public partial class PatcherViewModel : ViewModelBase
 
             if (updateMode)
             {
-                Process.Start("explorer", "steam://rungameid/787480");
+                if (!string.IsNullOrWhiteSpace(App.RelaunchExecutable) && File.Exists(App.RelaunchExecutable))
+                {
+                    Process.Start(new ProcessStartInfo(App.RelaunchExecutable)
+                    {
+                        WorkingDirectory = Path.GetDirectoryName(App.RelaunchExecutable) ?? gamePath,
+                        UseShellExecute = false
+                    });
+                }
+                else
+                {
+                    Process.Start(new ProcessStartInfo("steam://rungameid/787480") { UseShellExecute = true });
+                }
                 App.Current?.Shutdown();
             }
 
@@ -367,6 +446,35 @@ public partial class PatcherViewModel : ViewModelBase
             }
             CanPatch = true;
         }
+    }
+
+    private static TargetPlatform DetectInstalledWindowsTarget(string contentFolder)
+    {
+        try
+        {
+            string exePath = Path.Combine(contentFolder, "PWAAT.exe");
+            if (File.Exists(exePath))
+            {
+                using var fs = File.OpenRead(exePath);
+                if (fs.Length >= 0x40)
+                {
+                    using var br = new BinaryReader(fs);
+                    fs.Seek(0x3C, SeekOrigin.Begin);
+                    int peOffset = br.ReadInt32();
+                    if (peOffset > 0 && peOffset + 6 <= fs.Length)
+                    {
+                        fs.Seek(peOffset + 4, SeekOrigin.Begin);
+                        ushort machine = br.ReadUInt16();
+                        if (machine == 0x8664)
+                        {
+                            return TargetPlatform.Win64;
+                        }
+                    }
+                }
+            }
+        }
+        catch {}
+        return TargetPlatform.Win32;
     }
 
     private void UpdateDownloadProgress()
@@ -469,14 +577,49 @@ public partial class PatcherViewModel : ViewModelBase
         return false;
     }
 
-    // https://github.com/TraduSquare/Mara/blob/b3518f380786b1cd5a14e7b60168c42bdce1623c/Mara.Lib/Common/Internet.cs
+    private static async Task WaitForProcessExitAsync(int pid, TimeSpan timeout)
+    {
+        try
+        {
+            using var proc = Process.GetProcessById(pid);
+            using var cts = new System.Threading.CancellationTokenSource(timeout);
+            await proc.WaitForExitAsync(cts.Token);
+        }
+        catch
+        {
+            // Already exited or timed out
+        }
+    }
+
     private async Task GetFileAsync(string url, string path, IProgress<(string, string)> progress)
     {
-        var random = new Random();
-        url += $"?random={random.Next()}";
-        using var client = new WebClient();
-        client.DownloadProgressChanged += (s, e) => progress.Report(($"{decimal.Truncate(decimal.Divide(e.BytesReceived, 1048576))}", $"{decimal.Truncate(decimal.Divide(e.TotalBytesToReceive, 1048576))}"));
-        await client.DownloadFileTaskAsync(url, path);
+        using var client = new System.Net.Http.HttpClient();
+        client.Timeout = TimeSpan.FromMinutes(15);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("PWTrilogy-xMod-Patcher");
+
+        using var response = await client.GetAsync(url, System.Net.Http.HttpCompletionOption.ResponseHeadersRead);
+        response.EnsureSuccessStatusCode();
+
+        var totalBytes = response.Content.Headers.ContentLength ?? -1L;
+        await using var sourceStream = await response.Content.ReadAsStreamAsync();
+        await using var destStream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+
+        var buffer = new byte[81920];
+        long totalRead = 0;
+        long lastReportedRead = -1;
+        int read;
+        while ((read = await sourceStream.ReadAsync(buffer.AsMemory(0, buffer.Length))) > 0)
+        {
+            await destStream.WriteAsync(buffer.AsMemory(0, read));
+            totalRead += read;
+            if (totalRead - lastReportedRead >= 512 * 1024 || totalRead == totalBytes)
+            {
+                lastReportedRead = totalRead;
+                var dlMb = totalRead / (1024L * 1024L);
+                var totMb = totalBytes > 0 ? totalBytes / (1024L * 1024L) : 0L;
+                progress.Report((dlMb.ToString(), totMb.ToString()));
+            }
+        }
     }
 }
 

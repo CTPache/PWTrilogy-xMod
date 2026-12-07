@@ -5,6 +5,10 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
+  <ItemGroup Condition="'$(PWAAT_UPDATE_URL)' != ''">
+    <AssemblyMetadata Include="PWAAT_UPDATE_URL" Value="$(PWAAT_UPDATE_URL)" />
+  </ItemGroup>
+
   
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />

@@ -35,9 +35,15 @@ It is a comprehensive mod that enhances the experience with new interactive room
 - **Native Linux (64-bit)**: Native executable and libraries with Vulkan/OpenGL rendering, ideal for Linux desktops and **Steam Deck**.
 - **Windows (64-bit and 32-bit)**: 64-bit runtimes for modern processors. The original 32-bit runtime is preserved for full compatibility.
 
-### Self-Contained Universal Patcher (PWTrilogyPatcher)
+### Self-Contained Universal Patcher & Auto-Updates (PWTrilogyPatcher)
 - Avalonia UI graphical interface translated into the game's **10 languages** (Spanish, Italian, English, Português-BR, Français, Deutsch, 日本語, 한국어, 简体中文, 繁體中文).
-- **Integrated Encrypted Payload**: The patcher contains the compressed data protected with AES-256 encryption, applying deltas instantly and safely.
+- **Integrated Encrypted Payload**: Every release only publishes the encrypted patcher binaries (`AATrilogyPatcher-linux` / `AATrilogyPatcher.exe` containing AES-256 `patch_payload.bin` keyed by retail `PWAAT.exe`'s SHA-256, and `Patch-Android.bin` on Android) — never unencrypted `Patch-Steam.zip` assets (plus automatic Steam Linux launch options `-- %command%`).
+- **Configurable Auto-Updates (PC & Android)**:
+  - On first launch (or when migrating an existing save), the game asks whether you want to enable automatic update checks.
+  - You can toggle **Auto-Updates** anytime from the **Main Title** $\rightarrow$ **Options** $\rightarrow$ **Game Settings** menu (changing and saving immediately triggers a new check when returning to the Title screen).
+  - The update source URL is never hardcoded: it resolves at runtime from `update_url.txt` (next to the game executable on PC or inside the app external files directory on Android) or falls back to the compile-time `PWAAT_UPDATE_URL` environment variable.
+  - On PC, when an update is accepted, the game downloads the new release's `AATrilogyPatcher-*` binary and runs it with `-u`, decrypting the updated `patch_payload.bin` against your retail `PWAAT.exe` / `PWAAT.exe_ori` in-place.
+  - On Android, installing the unified `PWAAT.apk` alongside the original game automatically downloads/applies the OBB payload (`Patch-Android.bin`) and supports APK/OBB self-updates.
 
 ---
 
@@ -63,9 +69,22 @@ It is a comprehensive mod that enhances the experience with new interactive room
 
 ---
 
-## In-Game Release Notes
+## In-Game Release Notes & Auto-Updater CLI
 
 Upon launching the game for the first time after applying the xMod, an update dialogue will automatically display release notes in your active language, summarizing all newly added features.
+
+### Building from Source & Headless Update Mode
+
+```bash
+PWAAT_UPDATE_URL="https://github.com/CTPache/PWTrilogy-xMod" bash build_patcher_linux.sh -v
+PWAAT_UPDATE_URL="https://github.com/CTPache/PWTrilogy-xMod" bash build_patcher_windows.sh -v
+```
+
+- Pass `-v` / `--verbose` (`SHOW_BUILD_LOG=1`) to stream the `dotnet publish` build log directly to stdout.
+- Headless update mode used by the in-game updater:
+  ```bash
+  ./AATrilogyPatcher-linux -u --game-dir "<path>" [--update-url "<url>"] [--wait-pid <pid>] [--relaunch "<exe>"]
+  ```
 
 ---
 

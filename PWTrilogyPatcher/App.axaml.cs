@@ -14,6 +14,10 @@ public partial class App : Application
 {
     public new static App? Current => Application.Current as App;
     public static bool UpdateMode { get; private set; } = false;
+    public static string? UpdateGameDir { get; private set; }
+    public static string? UpdateUrlOverride { get; private set; }
+    public static int? WaitForPid { get; private set; }
+    public static string? RelaunchExecutable { get; private set; }
 
     /// <summary>
     /// Gets the <see cref="IServiceProvider"/> instance to resolve application services.
@@ -35,14 +39,29 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            // Legacy Steam Update
             var args = desktop.Args;
 
             for (int i = 0; i < args.Length; i++)
             {
-                if (args[i] == "-u")
+                if (args[i] == "-u" || args[i] == "--update")
                 {
                     UpdateMode = true;
+                }
+                else if (args[i] == "--game-dir" && i + 1 < args.Length)
+                {
+                    UpdateGameDir = args[++i];
+                }
+                else if (args[i] == "--update-url" && i + 1 < args.Length)
+                {
+                    UpdateUrlOverride = args[++i];
+                }
+                else if (args[i] == "--wait-pid" && i + 1 < args.Length && int.TryParse(args[++i], out var pid))
+                {
+                    WaitForPid = pid;
+                }
+                else if (args[i] == "--relaunch" && i + 1 < args.Length)
+                {
+                    RelaunchExecutable = args[++i];
                 }
             }
 

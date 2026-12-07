@@ -415,6 +415,66 @@ public class LocalizationService
         _ => "Game successfully patched!"
     };
 
+    public string SteamLaunchOptionsApplied => CurrentLanguage switch
+    {
+        AppLanguage.Spanish => "Parámetros de lanzamiento de Steam configurados automáticamente.",
+        AppLanguage.Italian => "Opzioni di avvio di Steam configurate automaticamente.",
+        AppLanguage.English => "Steam launch options configured automatically.",
+        AppLanguage.PortugueseBrazil => "Opções de inicialização do Steam configuradas automaticamente.",
+        AppLanguage.French => "Options de lancement Steam configurées automatiquement.",
+        AppLanguage.German => "Steam-Startoptionen automatisch konfiguriert.",
+        AppLanguage.Japanese => "Steam起動オプションを自動設定しました。",
+        AppLanguage.Korean => "Steam 시작 옵션이 자동으로 설정되었습니다.",
+        AppLanguage.ChineseSimplified => "已自动设置 Steam 启动选项。",
+        AppLanguage.ChineseTraditional => "已自動設定 Steam 啟動選項。",
+        _ => "Steam launch options configured automatically."
+    };
+
+    public string SteamRunningLaunchOptionsWarning => CurrentLanguage switch
+    {
+        AppLanguage.Spanish => $"Steam está abierto: cierra Steam y vuelve a parchear,{Environment.NewLine}o copia este comando en Propiedades > Parámetros de lanzamiento:",
+        AppLanguage.Italian => $"Steam è aperto: chiudi Steam e riprova,{Environment.NewLine}oppure copia questo comando nelle opzioni di avvio di Steam:",
+        AppLanguage.English => $"Steam is running: close Steam and re-patch,{Environment.NewLine}or copy this command into Steam Launch Options:",
+        AppLanguage.PortugueseBrazil => $"O Steam está aberto: feche o Steam e aplique novamente,{Environment.NewLine}ou copie este comando nas opções de inicialização:",
+        AppLanguage.French => $"Steam est ouvert : fermez Steam et relancez le patch,{Environment.NewLine}ou copiez cette commande dans les options de lancement Steam :",
+        AppLanguage.German => $"Steam läuft: Beende Steam und patche erneut,{Environment.NewLine}oder kopiere diesen Befehl in die Steam-Startoptionen:",
+        AppLanguage.Japanese => $"Steamが起動中のため自動設定をスキップしました。{Environment.NewLine}Steamを終了して再適用するか、下の起動オプションをコピーしてください：",
+        AppLanguage.Korean => $"Steam이 실행 중이어서 자동 설정을 건너뛰었습니다.{Environment.NewLine}Steam을 종료 후 다시 패치하거나 아래 명령을 시작 옵션에 복사하세요:",
+        AppLanguage.ChineseSimplified => $"Steam 正在运行：请关闭 Steam 后重新打补丁，{Environment.NewLine}或将以下命令复制到 Steam 启动选项中：",
+        AppLanguage.ChineseTraditional => $"Steam 正在執行：請關閉 Steam 後重新套用補丁，{Environment.NewLine}或將以下指令複製到 Steam 啟動選項中：",
+        _ => $"Steam is running: close Steam and re-patch,{Environment.NewLine}or copy this command into Steam Launch Options:"
+    };
+
+    public string BtnCopy => CurrentLanguage switch
+    {
+        AppLanguage.Spanish => "Copiar",
+        AppLanguage.Italian => "Copia",
+        AppLanguage.English => "Copy",
+        AppLanguage.PortugueseBrazil => "Copiar",
+        AppLanguage.French => "Copier",
+        AppLanguage.German => "Kopieren",
+        AppLanguage.Japanese => "コピー",
+        AppLanguage.Korean => "복사",
+        AppLanguage.ChineseSimplified => "复制",
+        AppLanguage.ChineseTraditional => "複製",
+        _ => "Copy"
+    };
+
+    public string BtnCopied => CurrentLanguage switch
+    {
+        AppLanguage.Spanish => "¡Copiado!",
+        AppLanguage.Italian => "Copiato!",
+        AppLanguage.English => "Copied!",
+        AppLanguage.PortugueseBrazil => "Copiado!",
+        AppLanguage.French => "Copié !",
+        AppLanguage.German => "Kopiert!",
+        AppLanguage.Japanese => "コピー完了！",
+        AppLanguage.Korean => "복사됨!",
+        AppLanguage.ChineseSimplified => "已复制！",
+        AppLanguage.ChineseTraditional => "已複製！",
+        _ => "Copied!"
+    };
+
     public string StatusPatchError => CurrentLanguage switch
     {
         AppLanguage.Spanish => $"Error al aplicar el parche.{Environment.NewLine}Revisa el archivo error.log{Environment.NewLine}{Environment.NewLine}Si necesitas soporte técnico, visita el servidor{Environment.NewLine}de Discord de Traducciones Kurain.",

@@ -1,34 +1,56 @@
 ﻿using Microsoft.Win32;
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace PWTrilogyPatcher.CustomMara;
 
+public enum LaunchOptionsStatus
+{
+    Applied,
+    AlreadySet,
+    SteamRunningSkipped,
+    ConfigNotFound,
+    AppSectionNotFound,
+    Error
+}
+
 public static class SteamUtils
 {
+    private const string NativeLinuxMarker = "PWAAT.x86_64";
+
     // https://github.com/TraduSquare/Mara/blob/b3518f380786b1cd5a14e7b60168c42bdce1623c/Mara.Lib/Common/Steam/SteamUtils.cs#L34
     public static string GetSteamPath()
     {
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
         {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var paths = new[] { ".steam", ".steam/steam", ".steam/root", ".local/share/Steam",
-                ".var/app/com.valvesoftware.Steam/.steam", ".var/app/com.valvesoftware.Steam/.steam/steam", ".var/app/com.valvesoftware.Steam/.steam/root"}; // flatpak
+            var paths = new[]
+            {
+                ".steam",
+                ".steam/steam",
+                ".steam/root",
+                ".local/share/Steam",
+                ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+                ".var/app/com.valvesoftware.Steam/.steam",
+                ".var/app/com.valvesoftware.Steam/.steam/steam",
+                ".var/app/com.valvesoftware.Steam/.steam/root"
+            };
 
             var steamPaths = paths
                 .Select(path => Path.Join(home, path))
-                .Where(steamPath => Directory.Exists(Path.Join(steamPath, "appcache")));
+                .Where(steamPath => Directory.Exists(Path.Join(steamPath, "appcache")) ||
+                                    Directory.Exists(Path.Join(steamPath, "userdata")));
 
             if (steamPaths.Any())
             {
                 return steamPaths.First().Replace('\\', Path.DirectorySeparatorChar);
             }
-            else
-            {
-                return string.Empty;
-            }
+
+            return string.Empty;
         }
 
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
@@ -41,10 +63,8 @@ public static class SteamUtils
             {
                 return steamPath.Replace('/', Path.DirectorySeparatorChar);
             }
-            else
-            {
-                return string.Empty;
-            }
+
+            return string.Empty;
         }
 
         throw new PlatformNotSupportedException();
@@ -64,7 +84,11 @@ public static class SteamUtils
             {
                 if (s.Contains("\"path\""))
                 {
-                    var library = s.Replace("		\"path\"		\"", "").Replace("\"", "").Replace("\\\\", "\\").Replace('\\', Path.DirectorySeparatorChar);
+                    var library = s.Replace("\t\t\"path\"\t\t\"", "")
+                                   .Replace("\"", "")
+                                   .Replace("\\\\", "\\")
+                                   .Replace('\\', Path.DirectorySeparatorChar)
+                                   .Trim();
 
                     var tmpPath = Path.Combine(library, "steamapps", "common", "Phoenix Wright Ace Attorney Trilogy");
                     if (Directory.Exists(tmpPath))
@@ -78,119 +102,397 @@ public static class SteamUtils
         return string.Empty;
     }
 
-    public static void SetSteamLaunchOptions(string steamPath, string appId, string options)
+    // Modeled after https://github.com/Fincer/steam-launchoptions:
+    // Steam holds localconfig.vdf in memory and overwrites edits on exit if running.
+    public static bool IsSteamRunning()
     {
         try
         {
-            var userdataDir = Path.Combine(steamPath, "userdata");
-            if (!Directory.Exists(userdataDir)) return;
-
-            foreach (var userDir in Directory.GetDirectories(userdataDir))
+            foreach (var proc in Process.GetProcesses())
             {
-                var localConfig = Path.Combine(userDir, "config", "localconfig.vdf");
-                if (!File.Exists(localConfig)) continue;
-
-                var content = File.ReadAllText(localConfig);
-                var updated = UpdateVdfLaunchOptions(content, appId, options);
-                if (updated != content)
+                try
                 {
-                    File.Copy(localConfig, localConfig + ".bak", true);
-                    File.WriteAllText(localConfig, updated);
+                    string name = proc.ProcessName;
+                    if (string.Equals(name, "steam", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(name, "steamwebhelper", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+                catch
+                {
+                    // Ignore inaccessible system processes
+                }
+                finally
+                {
+                    proc.Dispose();
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[SteamUtils] Error setting launch options: {ex.Message}");
+            Console.WriteLine($"[SteamUtils] Error checking running Steam processes: {ex.Message}");
         }
+
+        return false;
     }
 
-    public static void ClearSteamLaunchOptions(string steamPath, string appId)
+    public static LaunchOptionsStatus SetSteamLaunchOptions(string steamPath, string appId, string options, bool allowWhenSteamRunning = false)
+    {
+        return UpdateAllLocalConfigs(steamPath, appId, options, clearOnlyIfNativeMarker: false, allowWhenSteamRunning);
+    }
+
+    public static LaunchOptionsStatus ClearSteamLaunchOptions(string steamPath, string appId, bool allowWhenSteamRunning = false)
+    {
+        return UpdateAllLocalConfigs(steamPath, appId, null, clearOnlyIfNativeMarker: true, allowWhenSteamRunning);
+    }
+
+    private static LaunchOptionsStatus UpdateAllLocalConfigs(
+        string steamPath,
+        string appId,
+        string? options,
+        bool clearOnlyIfNativeMarker,
+        bool allowWhenSteamRunning)
     {
         try
         {
-            var userdataDir = Path.Combine(steamPath, "userdata");
-            if (!Directory.Exists(userdataDir)) return;
-
-            foreach (var userDir in Directory.GetDirectories(userdataDir))
+            if (string.IsNullOrWhiteSpace(steamPath))
             {
-                var localConfig = Path.Combine(userDir, "config", "localconfig.vdf");
-                if (!File.Exists(localConfig)) continue;
+                return LaunchOptionsStatus.ConfigNotFound;
+            }
 
+            if (!allowWhenSteamRunning && IsSteamRunning())
+            {
+                return LaunchOptionsStatus.SteamRunningSkipped;
+            }
+
+            var userdataDir = Path.Combine(steamPath, "userdata");
+            if (!Directory.Exists(userdataDir))
+            {
+                return LaunchOptionsStatus.ConfigNotFound;
+            }
+
+            var configs = Directory.GetDirectories(userdataDir)
+                .Select(d => Path.Combine(d, "config", "localconfig.vdf"))
+                .Where(File.Exists)
+                .ToList();
+
+            if (configs.Count == 0)
+            {
+                return LaunchOptionsStatus.ConfigNotFound;
+            }
+
+            bool anyApplied = false;
+            bool anyMatched = false;
+
+            foreach (var localConfig in configs)
+            {
                 var content = File.ReadAllText(localConfig);
-                var updated = UpdateVdfLaunchOptions(content, appId, null);
-                if (updated != content)
+                var updated = UpdateVdfLaunchOptions(content, appId, options, clearOnlyIfNativeMarker, out bool foundAppsSection);
+                if (foundAppsSection)
+                {
+                    anyMatched = true;
+                }
+
+                if (!string.Equals(updated, content, StringComparison.Ordinal))
                 {
                     File.Copy(localConfig, localConfig + ".bak", true);
                     File.WriteAllText(localConfig, updated);
+                    anyApplied = true;
                 }
             }
+
+            if (anyApplied)
+            {
+                return LaunchOptionsStatus.Applied;
+            }
+
+            return anyMatched ? LaunchOptionsStatus.AlreadySet : LaunchOptionsStatus.AppSectionNotFound;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[SteamUtils] Error clearing launch options: {ex.Message}");
+            Console.WriteLine($"[SteamUtils] Error updating launch options: {ex.Message}");
+            return LaunchOptionsStatus.Error;
         }
     }
 
-    private static string UpdateVdfLaunchOptions(string text, string appId, string? newOpt)
+    // Traverses VDF strictly along Software -> Valve -> Steam -> Apps -> <appId>
+    // so matching appIds in unrelated sections (e.g. apptickets) are never modified.
+    public static string UpdateVdfLaunchOptions(
+        string text,
+        string appId,
+        string? newOpt,
+        bool clearOnlyIfNativeMarker,
+        out bool foundAppsSection)
     {
+        string newline = text.Contains("\r\n") ? "\r\n" : "\n";
         var lines = text.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
-        bool inApp = false;
-        bool optFound = false;
-        int braceDepth = 0;
-        var newLines = new System.Collections.Generic.List<string>();
+        var result = new List<string>(lines.Length + 6);
+
+        var sectionStack = new Stack<string>();
+        string? pendingSectionKey = null;
+
+        bool insideApps = false;
+        int appsDepth = -1;
+        bool insideTargetApp = false;
+        int targetAppDepth = -1;
+
+        bool targetAppSeen = false;
+        bool launchOptionsHandled = false;
+        string appDirectChildIndent = string.Empty;
+        string appsDirectChildIndent = string.Empty;
+        foundAppsSection = false;
 
         for (int i = 0; i < lines.Length; i++)
         {
             string line = lines[i];
-            string stripped = line.Trim();
+            string trimmed = line.Trim();
 
-            if (!inApp)
+            if (trimmed == "{")
             {
-                if (stripped == $"\"{appId}\"")
+                string key = pendingSectionKey ?? string.Empty;
+                pendingSectionKey = null;
+                sectionStack.Push(key);
+                int depth = sectionStack.Count;
+
+                if (!insideApps && IsAppsSectionPath(sectionStack))
                 {
-                    inApp = true;
-                    newLines.Add(line);
+                    insideApps = true;
+                    appsDepth = depth;
+                    foundAppsSection = true;
+                    appsDirectChildIndent = GetLeadingTabs(line) + "\t";
+                }
+                else if (insideApps && depth == appsDepth + 1 && string.Equals(key, appId, StringComparison.OrdinalIgnoreCase))
+                {
+                    insideTargetApp = true;
+                    targetAppDepth = depth;
+                    targetAppSeen = true;
+                    launchOptionsHandled = false;
+                    appDirectChildIndent = GetLeadingTabs(line) + "\t";
+                }
+
+                result.Add(line);
+                continue;
+            }
+
+            if (trimmed == "}")
+            {
+                int closingDepth = sectionStack.Count;
+
+                if (insideTargetApp && closingDepth == targetAppDepth)
+                {
+                    if (!launchOptionsHandled && !string.IsNullOrEmpty(newOpt))
+                    {
+                        string escaped = EscapeVdfValue(newOpt);
+                        result.Add($"{appDirectChildIndent}\"LaunchOptions\"\t\t\"{escaped}\"");
+                    }
+                    insideTargetApp = false;
+                    targetAppDepth = -1;
+                }
+                else if (insideApps && closingDepth == appsDepth)
+                {
+                    if (!targetAppSeen && !string.IsNullOrEmpty(newOpt))
+                    {
+                        string escaped = EscapeVdfValue(newOpt);
+                        result.Add($"{appsDirectChildIndent}\"{appId}\"");
+                        result.Add($"{appsDirectChildIndent}{{");
+                        result.Add($"{appsDirectChildIndent}\t\"LaunchOptions\"\t\t\"{escaped}\"");
+                        result.Add($"{appsDirectChildIndent}}}");
+                        targetAppSeen = true;
+                    }
+                    insideApps = false;
+                    appsDepth = -1;
+                }
+
+                if (sectionStack.Count > 0)
+                {
+                    sectionStack.Pop();
+                }
+                pendingSectionKey = null;
+                result.Add(line);
+                continue;
+            }
+
+            // Key-value pair on the same line: "Key"   "Value"
+            if (TryParseKeyValueLine(trimmed, out string keyName, out string existingValue))
+            {
+                pendingSectionKey = null;
+
+                if (insideTargetApp && sectionStack.Count == targetAppDepth &&
+                    string.Equals(keyName, "LaunchOptions", StringComparison.OrdinalIgnoreCase))
+                {
+                    launchOptionsHandled = true;
+                    string indent = GetLeadingTabs(line);
+                    if (string.IsNullOrEmpty(indent))
+                    {
+                        indent = appDirectChildIndent;
+                    }
+
+                    if (!string.IsNullOrEmpty(newOpt))
+                    {
+                        string escaped = EscapeVdfValue(newOpt);
+                        result.Add($"{indent}\"LaunchOptions\"\t\t\"{escaped}\"");
+                        continue;
+                    }
+
+                    if (clearOnlyIfNativeMarker &&
+                        !existingValue.Contains(NativeLinuxMarker, StringComparison.OrdinalIgnoreCase))
+                    {
+                        result.Add(line);
+                    }
                     continue;
                 }
+
+                if (insideTargetApp && sectionStack.Count == targetAppDepth && string.IsNullOrEmpty(appDirectChildIndent))
+                {
+                    appDirectChildIndent = GetLeadingTabs(line);
+                }
+
+                result.Add(line);
+                continue;
+            }
+
+            // Single section key token line: "SectionName"
+            if (TryParseQuotedToken(trimmed, out string sectionName))
+            {
+                pendingSectionKey = sectionName;
             }
             else
             {
-                if (stripped == "{")
-                {
-                    braceDepth++;
-                    newLines.Add(line);
-                    continue;
-                }
-                else if (stripped == "}")
-                {
-                    braceDepth--;
-                    if (braceDepth <= 0)
-                    {
-                        if (!optFound && !string.IsNullOrEmpty(newOpt))
-                        {
-                            newLines.Add($"\t\t\t\t\t\t\"LaunchOptions\"\t\t\"{newOpt}\"");
-                        }
-                        inApp = false;
-                    }
-                    newLines.Add(line);
-                    continue;
-                }
-
-                if (stripped.StartsWith("\"LaunchOptions\""))
-                {
-                    optFound = true;
-                    if (!string.IsNullOrEmpty(newOpt))
-                    {
-                        newLines.Add($"\t\t\t\t\t\t\"LaunchOptions\"\t\t\"{newOpt}\"");
-                    }
-                    continue;
-                }
+                pendingSectionKey = null;
             }
 
-            newLines.Add(line);
+            result.Add(line);
         }
 
-        return string.Join(Environment.NewLine, newLines);
+        return string.Join(newline, result);
+    }
+
+    private static bool IsAppsSectionPath(Stack<string> stack)
+    {
+        if (stack.Count < 5)
+        {
+            return false;
+        }
+
+        // Stack enumerates from top (most recent) to bottom
+        var items = stack.ToArray();
+        return string.Equals(items[0], "Apps", StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(items[1], "Steam", StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(items[2], "Valve", StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(items[3], "Software", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool TryParseQuotedToken(string trimmedLine, out string token)
+    {
+        token = string.Empty;
+        if (trimmedLine.Length < 2 || trimmedLine[0] != '"' || trimmedLine[^1] != '"')
+        {
+            return false;
+        }
+
+        // Ensure there are no intermediate unescaped quotes (which would indicate a key-value pair)
+        for (int i = 1; i < trimmedLine.Length - 1; i++)
+        {
+            if (trimmedLine[i] == '\\' && i + 1 < trimmedLine.Length - 1)
+            {
+                i++;
+                continue;
+            }
+            if (trimmedLine[i] == '"')
+            {
+                return false;
+            }
+        }
+
+        token = trimmedLine[1..^1];
+        return true;
+    }
+
+    private static bool TryParseKeyValueLine(string trimmedLine, out string key, out string val)
+    {
+        key = string.Empty;
+        val = string.Empty;
+        if (trimmedLine.Length < 4 || trimmedLine[0] != '"')
+        {
+            return false;
+        }
+
+        int idx = 1;
+        var keyBuilder = new System.Text.StringBuilder();
+        bool keyClosed = false;
+        while (idx < trimmedLine.Length)
+        {
+            char c = trimmedLine[idx++];
+            if (c == '\\' && idx < trimmedLine.Length)
+            {
+                keyBuilder.Append(trimmedLine[idx++]);
+                continue;
+            }
+            if (c == '"')
+            {
+                keyClosed = true;
+                break;
+            }
+            keyBuilder.Append(c);
+        }
+
+        if (!keyClosed)
+        {
+            return false;
+        }
+
+        while (idx < trimmedLine.Length && char.IsWhiteSpace(trimmedLine[idx]))
+        {
+            idx++;
+        }
+
+        if (idx >= trimmedLine.Length || trimmedLine[idx] != '"')
+        {
+            return false;
+        }
+
+        idx++;
+        var valBuilder = new System.Text.StringBuilder();
+        bool valClosed = false;
+        while (idx < trimmedLine.Length)
+        {
+            char c = trimmedLine[idx++];
+            if (c == '\\' && idx < trimmedLine.Length)
+            {
+                valBuilder.Append(trimmedLine[idx++]);
+                continue;
+            }
+            if (c == '"')
+            {
+                valClosed = true;
+                break;
+            }
+            valBuilder.Append(c);
+        }
+
+        if (!valClosed)
+        {
+            return false;
+        }
+
+        key = keyBuilder.ToString();
+        val = valBuilder.ToString();
+        return true;
+    }
+
+    private static string GetLeadingTabs(string line)
+    {
+        int count = 0;
+        while (count < line.Length && (line[count] == '\t' || line[count] == ' '))
+        {
+            count++;
+        }
+        return line.Substring(0, count);
+    }
+
+    private static string EscapeVdfValue(string value)
+    {
+        return value.Replace("\\", "\\\\").Replace("\"", "\\\"");
     }
 }

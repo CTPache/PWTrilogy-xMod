@@ -75,14 +75,15 @@
 								  Width="280"/>
 					</StackPanel>
 
-					<TextBlock Grid.Row="3"
-							   TextAlignment="Center"
-							   VerticalAlignment="Center"
-							   FontFamily="{StaticResource GameFont}"
-							   FontSize="22"
-							   LineHeight="28"
-							   Foreground="Black"
-							   Text="{Binding Status}"/>
+					<SelectableTextBlock Grid.Row="3"
+										 TextAlignment="Center"
+										 VerticalAlignment="Center"
+										 TextWrapping="Wrap"
+										 FontFamily="{StaticResource GameFont}"
+										 FontSize="22"
+										 LineHeight="28"
+										 Foreground="Black"
+										 Text="{Binding Status}"/>
 				</Grid>
 
 				<Grid ShowGridLines="False"
@@ -123,39 +124,61 @@
 
 			</Grid>
 
-			<Panel Grid.Row="1"
-				   Grid.Column="1"
-				   IsVisible="{Binding StartedPatch}">
+			<Grid Grid.Row="1"
+				  Grid.Column="1"
+				  RowDefinitions="*,Auto"
+				  IsVisible="{Binding StartedPatch}">
 
-				<TextBlock TextAlignment="Center"
-						   VerticalAlignment="Center"
-						   FontFamily="{StaticResource GameFont}"
-						   FontSize="24"
-						   LineHeight="32"
-						   Foreground="{Binding CanPatch, Converter={StaticResource TextColorConverter}}"
-						   Text="{Binding Status}"/>
-				
-				<Grid ShowGridLines="False"
-					  RowDefinitions="*,Auto">
+				<StackPanel Grid.Row="0"
+							VerticalAlignment="Center"
+							Spacing="12">
+					<SelectableTextBlock TextAlignment="Center"
+										 VerticalAlignment="Center"
+										 TextWrapping="Wrap"
+										 FontFamily="{StaticResource GameFont}"
+										 FontSize="24"
+										 LineHeight="32"
+										 Foreground="{Binding CanPatch, Converter={StaticResource TextColorConverter}}"
+										 Text="{Binding Status}"/>
 
-					<Button x:CompileBindings="False"
-							Grid.Row="1"
-							Margin="0,6,0,6"
-							Classes="GameButton"
-							HorizontalAlignment="Center"
-							IsVisible="{Binding CanPatch}"
-							Command="{Binding $parent[Window].DataContext.SetMainViewModel}">
-						<TextBlock TextAlignment="Center"
-								   VerticalAlignment="Center"
-								   FontFamily="{StaticResource GameFont}"
-								   FontSize="22"
-								   LineHeight="23"
-								   Foreground="White"
-								   Text="{Binding BackButtonText}"/>
-					</Button>
-				</Grid>
-				
-			</Panel>
+					<Grid ColumnDefinitions="*,Auto"
+						  IsVisible="{Binding ShowLaunchCommandCopy}"
+						  Margin="24,0,24,0">
+						<TextBox Grid.Column="0"
+								 IsReadOnly="True"
+								 Text="{Binding LaunchCommandText}"
+								 FontSize="15"
+								 HorizontalContentAlignment="Center"
+								 VerticalContentAlignment="Center"/>
+						<Button x:CompileBindings="False"
+								Grid.Column="1"
+								Margin="8,0,0,0"
+								Content="{Binding CopyButtonText}"
+								Command="{Binding CopyLaunchCommandCommand}"
+								Padding="14,6"
+								FontFamily="{StaticResource GameFont}"
+								FontSize="16"
+								VerticalAlignment="Stretch"/>
+					</Grid>
+				</StackPanel>
+
+				<Button x:CompileBindings="False"
+						Grid.Row="1"
+						Margin="0,6,0,6"
+						Classes="GameButton"
+						HorizontalAlignment="Center"
+						IsVisible="{Binding CanPatch}"
+						Command="{Binding $parent[Window].DataContext.SetMainViewModel}">
+					<TextBlock TextAlignment="Center"
+							   VerticalAlignment="Center"
+							   FontFamily="{StaticResource GameFont}"
+							   FontSize="22"
+							   LineHeight="23"
+							   Foreground="White"
+							   Text="{Binding BackButtonText}"/>
+				</Button>
+
+			</Grid>
 			
 		</Grid>
 	</Panel>

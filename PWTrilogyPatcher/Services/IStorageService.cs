@@ -6,4 +6,5 @@ namespace PWTrilogyPatcher.Services;
 public interface IStorageService
 {
     public Task<IStorageFolder?> OpenFolderAsync();
+    public Task CopyTextAsync(string text);
 }

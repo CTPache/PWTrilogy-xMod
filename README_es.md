@@ -50,10 +50,11 @@ Se trata de un mod integral que expande la experiencia con nuevas salas interact
 ## Instrucciones de Instalación
 
 1. Dirígete a la pestaña de **[Últimas Versiones (Releases)](https://github.com/CTPache/PWTrilogy-xMod/releases/latest)**.
-2. Descarga el instalador correspondiente a tu sistema operativo:
+2. Descarga el instalador correspondiente a tu plataforma:
    - **Windows**: Descarga `AATrilogyPatcher.exe`.
    - **Linux / Steam Deck**: Descarga `AATrilogyPatcher-linux`.
-3. Ejecuta el parcheador:
+   - **Android**: Asegúrate de tener instalada la app oficial de Google Play (`jp.co.capcom.gyakusai123`), instala `PWAAT.apk` y ábrela (en el primer arranque validará tu instalación, descargará `Patch-Android.bin` y generará el OBB parcheado automáticamente).
+3. En PC, ejecuta el parcheador:
    - En Linux o Steam Deck, asegúrate de otorgarle permisos de ejecución antes de abrirlo:
      ```bash
      chmod +x AATrilogyPatcher-linux
@@ -62,7 +63,7 @@ Se trata de un mod integral que expande la experiencia con nuevas salas interact
 4. El parcheador detectará automáticamente la ruta de instalación de Steam. Si no la detecta o utilizas una instalación personalizada, introduce la ruta manualmente.
 5. Selecciona la versión de destino adecuada (Windows 32-bit, Windows 64-bit o Linux 64-bit) y presiona **«Parchear»**.
 6. Una vez completado, abre el juego. Si arranca en otro idioma, cámbialo a tu preferencia en el menú **Opciones** $\rightarrow$ **Idioma**.
-   - En Linux, pon esta línea en las opciones de arranque de Steam:
+   - En Linux, si Steam está cerrado el parcheador configurará automáticamente los parámetros de lanzamiento; si no, copia desde el propio parcheador esta línea en Propiedades de Steam:
    ```
    sh -c 'exec ./PWAAT.x86_64' -- %command%
    ```

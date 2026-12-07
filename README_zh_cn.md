@@ -35,19 +35,24 @@
 - **原生 Linux（64 位）**：提供基于 Vulkan/OpenGL 渲染的原生可执行文件与运行库，非常适合 Linux 桌面及 **Steam Deck**。
 - **Windows（64 位与 32 位）**：为现代处理器提供 64 位运行时支持，同时保留原版 32 位运行时以确保完全兼容。
 
-### 自包含通用补丁安装器（PWTrilogyPatcher）
+### 自包含通用补丁安装器与自动更新（PWTrilogyPatcher）
 - 基于 Avalonia UI 的图形界面，完整支持游戏内 **10 种语言**（Español, Italiano, English, Português-BR, Français, Deutsch, 日本語, 한국어, 简体中文, 繁體中文）。
-- **内置加密载荷**：安装器内嵌经过 AES-256 加密保护的压缩补丁数据，可即时、安全地应用差分补丁。
+- **内置加密载荷**：每次发布仅分发加密构建（内置使用原版 `PWAAT.exe` SHA-256 密钥进行 AES-256 加密的 `patch_payload.bin` 的 `AATrilogyPatcher-linux` / `AATrilogyPatcher.exe`，以及 Android 端 `Patch-Android.bin`），并可在 Steam 关闭时自动写入 Linux 启动选项（`-- %command%`）。
+- **可配置自动更新（PC 与 Android）**：
+  - 首次启动（或从旧存档迁移时）会询问是否启用自动更新检查。
+  - 可随时在 **主标题** $\rightarrow$ **选项** $\rightarrow$ **游戏设置** 中切换开关；保存更改并返回主菜单时会立即重新检查更新。
+  - 更新地址绝不硬编码，运行期优先读取 `update_url.txt`，否则使用编译期环境变量 `PWAAT_UPDATE_URL`。
 
 ---
 
 ## 安装指南
 
 1. 前往 **[最新发布页面（Releases）](https://github.com/CTPache/PWTrilogy-xMod/releases/latest)**。
-2. 下载对应您操作系统的安装程序：
+2. 下载对应您平台的安装程序：
    - **Windows**：下载 `AATrilogyPatcher.exe`。
    - **Linux / Steam Deck**：下载 `AATrilogyPatcher-linux`。
-3. 运行补丁安装器：
+   - **Android**：先从 Google Play 安装官方原版（`jp.co.capcom.gyakusai123`），再安装并打开 `PWAAT.apk`，程序会自动校验原版安装、下载 `Patch-Android.bin` 并生成已打补丁的 OBB。
+3. 在 PC 上运行补丁安装器：
    - 在 Linux 或 Steam Deck 上运行前，请确保赋予其可执行权限：
      ```bash
      chmod +x AATrilogyPatcher-linux
@@ -56,7 +61,7 @@
 4. 安装程序会自动检测 Steam 游戏安装路径。如果未能识别或您使用了自定义安装路径，请手动输入目录路径。
 5. 选择对应的目标版本（Windows 32-bit、Windows 64-bit 或 Linux 64-bit），然后点击 **“安装补丁”**。
 6. 安装完成后即可启动游戏。若游戏以其他语言启动，可在 **选项** $\rightarrow$ **语言** 菜单中切换为您偏好的语言。
-   - 在 Linux 系统中，请将以下启动参数添加到 Steam 游戏启动选项中：
+   - 在 Linux 系统中，若运行安装器时 Steam 已关闭则会自动写入启动选项；否则请将以下参数添加到 Steam 启动选项中：
    ```
    sh -c 'exec ./PWAAT.x86_64' -- %command%
    ```

@@ -50,10 +50,11 @@ It is a comprehensive mod that enhances the experience with new interactive room
 ## Installation Instructions
 
 1. Head over to the **[Latest Releases](https://github.com/CTPache/PWTrilogy-xMod/releases/latest)** tab.
-2. Download the installer for your operating system:
+2. Download the installer for your platform:
    - **Windows**: Download `AATrilogyPatcher.exe`.
    - **Linux / Steam Deck**: Download `AATrilogyPatcher-linux`.
-3. Run the patcher:
+   - **Android**: Make sure the official Google Play Store version (`jp.co.capcom.gyakusai123`) is installed on your device, then install `PWAAT.apk` (on first launch it automatically validates your installation, downloads `Patch-Android.bin`, and generates the patched OBB).
+3. On PC, run the patcher:
    - On Linux or Steam Deck, make sure to grant it execution permissions before running it:
      ```bash
      chmod +x AATrilogyPatcher-linux
@@ -62,7 +63,7 @@ It is a comprehensive mod that enhances the experience with new interactive room
 4. The patcher will automatically detect your Steam installation path. If it doesn't, or if you use a custom path, enter the directory manually.
 5. Select the appropriate target version (Windows 32-bit, Windows 64-bit, or Linux 64-bit) and click **"Patch"**.
 6. Once finished, launch the game. If it boots in another language, switch it to your preferred one in the **Options** $\rightarrow$ **Language** menu.
-   - On Linux, add this line to Steam launch options:
+   - On Linux, the patcher configures Steam launch options automatically if Steam is closed; otherwise, copy the launch options shown in the UI (including `-- %command%`) into Steam Properties:
    ```
    sh -c 'exec ./PWAAT.x86_64' -- %command%
    ```

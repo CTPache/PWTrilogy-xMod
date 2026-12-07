@@ -35,19 +35,24 @@ Es handelt sich um eine umfassende Modifikation, die das Spielerlebnis um neue i
 - **Natives Linux (64-Bit)**: Native ausführbare Datei und Bibliotheken mit Vulkan/OpenGL-Rendering, ideal für Linux-Desktops und das **Steam Deck**.
 - **Windows (64-Bit und 32-Bit)**: 64-Bit-Runtimes für moderne Prozessoren. Die ursprüngliche 32-Bit-Runtime bleibt für volle Kompatibilität erhalten.
 
-### Eigenständiger universeller Patcher (PWTrilogyPatcher)
+### Eigenständiger universeller Patcher & Auto-Updates (PWTrilogyPatcher)
 - Grafische Benutzeroberfläche auf Basis von Avalonia UI, übersetzt in die **10 Sprachen** des Spiels (Español, Italiano, English, Português-BR, Français, Deutsch, 日本語, 한국어, 简体中文, 繁體中文).
-- **Integrierte verschlüsselte Payload**: Der Patcher enthält die mit AES-256 geschützten komprimierten Daten und wendet die Deltas sofort und sicher an.
+- **Integrierte verschlüsselte Payload**: Releases enthalten ausschließlich verschlüsselte Pakete (`AATrilogyPatcher-linux` / `AATrilogyPatcher.exe` mit AES-256-verschlüsseltem `patch_payload.bin` per SHA-256 von `PWAAT.exe`, sowie `Patch-Android.bin` unter Android) und setzen Linux-Steam-Startoptionen automatisch (`-- %command%`).
+- **Konfigurierbare Auto-Updates (PC & Android)**:
+  - Beim ersten Start (oder beim Übernehmen eines bestehenden Spielstands) fragt das Spiel, ob automatische Update-Prüfungen aktiviert werden sollen.
+  - Die Option **Auto-Updates** kann jederzeit unter **Hauptmenü** $\rightarrow$ **Optionen** $\rightarrow$ **Spieleinstellungen** umgeschaltet werden (beim Speichern wird beim Zurückkehren erneut geprüft).
+  - Die URL ist nicht hartkodiert, sondern wird zur Laufzeit aus `update_url.txt` oder beim Build über `PWAAT_UPDATE_URL` aufgelöst.
 
 ---
 
 ## Installationsanleitung
 
 1. Öffne den Tab **[Neueste Releases (Latest Releases)](https://github.com/CTPache/PWTrilogy-xMod/releases/latest)**.
-2. Lade den passenden Installer für dein Betriebssystem herunter:
+2. Lade den passenden Installer für deine Plattform herunter:
    - **Windows**: Lade `AATrilogyPatcher.exe` herunter.
    - **Linux / Steam Deck**: Lade `AATrilogyPatcher-linux` herunter.
-3. Starte den Patcher:
+   - **Android**: Installiere das offizielle Google-Play-Spiel (`jp.co.capcom.gyakusai123`), installiere anschließend `PWAAT.apk` und starte es (lädt automatisch `Patch-Android.bin` und erstellt die OBB).
+3. Starte unter PC den Patcher:
    - Stelle unter Linux oder dem Steam Deck sicher, dass du der Datei vor dem Ausführen Ausführungsrechte gibst:
      ```bash
      chmod +x AATrilogyPatcher-linux
@@ -56,7 +61,7 @@ Es handelt sich um eine umfassende Modifikation, die das Spielerlebnis um neue i
 4. Der Patcher erkennt deinen Steam-Installationspfad automatisch. Falls nicht oder falls du einen benutzerdefinierten Pfad verwendest, gib das Verzeichnis manuell ein.
 5. Wähle die passende Zielversion (Windows 32-bit, Windows 64-bit oder Linux 64-bit) und klicke auf **„Patchen“**.
 6. Starte danach das Spiel. Sollte es in einer anderen Sprache starten, stelle deine gewünschte Sprache im Menü **Optionen** $\rightarrow$ **Sprache** um.
-   - Füge unter Linux diese Zeile zu den Steam-Startoptionen hinzu:
+   - Unter Linux setzt der Patcher die Steam-Startoptionen automatisch, wenn Steam geschlossen ist; andernfalls kopiere diese Zeile in die Steam-Startoptionen:
    ```
    sh -c 'exec ./PWAAT.x86_64' -- %command%
    ```

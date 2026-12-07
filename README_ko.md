@@ -35,19 +35,24 @@ CAPCOM의 공식 지원 언어를 건드리지 않으면서 새로운 인터랙�
 - **네이티브 Linux (64-bit)**: Vulkan/OpenGL 렌더링을 지원하는 네이티브 실행 파일 및 라이브러리로 Linux 데스크톱과 **Steam Deck**에 최적화되어 있습니다.
 - **Windows (64-bit 및 32-bit)**: 최신 프로세서를 위한 64비트 런타임을 지원하며, 완벽한 호환성을 위해 기존 32비트 런타임도 함께 유지합니다.
 
-### 독립 실행형 범용 패처 (PWTrilogyPatcher)
+### 독립 실행형 범용 패처 및 자동 업데이트 (PWTrilogyPatcher)
 - 게임의 **10개 언어**(Español, Italiano, English, Português-BR, Français, Deutsch, 日本語, 한국어, 简体中文, 繁體中文)를 지원하는 Avalonia UI 기반 그래픽 인터페이스.
-- **암호화된 페이로드 내장**: AES-256 암호화로 보호된 압축 패치 데이터를 자체 내장하여 델타 패치를 즉각적이고 안전하게 적용합니다.
+- **암호화된 페이로드 내장**: 릴리스에는 암호화된 바이너리(`PWAAT.exe` SHA-256 키로 AES-256 암호화된 `patch_payload.bin`을 내장한 `AATrilogyPatcher-linux` / `AATrilogyPatcher.exe`, Android용 `Patch-Android.bin`)만 배포되며 Linux Steam 시작 옵션(`-- %command%`)도 자동 설정합니다.
+- **설정 가능한 자동 업데이트 (PC 및 Android)**:
+  - 첫 실행 시(기존 세이브 마이그레이션 포함) 자동 업데이트 확인 활성화 여부를 묻습니다.
+  - **메인 타이틀** $\rightarrow$ **옵션** $\rightarrow$ **게임 설정**에서 언제든지 켜고 끌 수 있으며 저장 후 타이틀로 돌아가면 즉시 다시 확인합니다.
+  - 업데이트 URL은 하드코딩되지 않고 실행 시 `update_url.txt` 또는 빌드 시 `PWAAT_UPDATE_URL`에서 가져옵니다.
 
 ---
 
 ## 설치 방법
 
 1. **[최신 릴리스(Releases)](https://github.com/CTPache/PWTrilogy-xMod/releases/latest)** 탭으로 이동합니다.
-2. 사용 중인 운영체제에 맞는 설치 파일을 다운로드합니다:
+2. 사용 중인 플랫폼에 맞는 설치 파일을 다운로드합니다:
    - **Windows**: `AATrilogyPatcher.exe` 다운로드.
    - **Linux / Steam Deck**: `AATrilogyPatcher-linux` 다운로드.
-3. 패처를 실행합니다:
+   - **Android**: Google Play 공식 앱(`jp.co.capcom.gyakusai123`)이 설치된 상태에서 `PWAAT.apk`를 설치하고 실행하면 `Patch-Android.bin`을 받아 패치된 OBB를 자동 생성합니다.
+3. PC에서 패처를 실행합니다:
    - Linux 또는 Steam Deck에서는 실행 전 반드시 실행 권한을 부여하세요:
      ```bash
      chmod +x AATrilogyPatcher-linux
@@ -56,7 +61,7 @@ CAPCOM의 공식 지원 언어를 건드리지 않으면서 새로운 인터랙�
 4. 패처가 Steam 설치 경로를 자동으로 감지합니다. 자동으로 감지되지 않거나 사용자 지정 경로를 사용하는 경우 디렉터리 경로를 직접 입력하세요.
 5. 환경에 맞는 대상 버전(Windows 32-bit, Windows 64-bit 또는 Linux 64-bit)을 선택하고 **"패치 적용"** 버튼을 클릭합니다.
 6. 완료되면 게임을 실행합니다. 다른 언어로 시작되는 경우 **옵션** $\rightarrow$ **언어** 메뉴에서 원하는 언어로 변경하세요.
-   - Linux에서는 Steam 게임 시작 옵션에 다음 줄을 추가하세요:
+   - Linux에서는 Steam이 닫혀 있으면 시작 옵션이 자동 설정되며, 실행 중이면 아래 줄을 Steam 시작 옵션에 추가하세요:
    ```
    sh -c 'exec ./PWAAT.x86_64' -- %command%
    ```

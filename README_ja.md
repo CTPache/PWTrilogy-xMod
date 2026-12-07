@@ -35,19 +35,24 @@
 - **ネイティブ Linux（64-bit）**：Vulkan/OpenGL 描画に対応したネイティブ実行ファイルとライブラリにより、Linux デスクトップ環境や **Steam Deck** で快適に動作します。
 - **Windows（64-bit / 32-bit）**：最新 CPU 向けの 64 ビットランタイムに対応しつつ、互換性確保のためオリジナルの 32 ビットランタイムも保持しています。
 
-### オールインワン汎用パッチャー（PWTrilogyPatcher）
+### オールインワン汎用パッチャー＆自動アップデート（PWTrilogyPatcher）
 - ゲーム対応の **10 言語**（Español, Italiano, English, Português-BR, Français, Deutsch, 日本語, 한국어, 简体中文, 繁體中文）に翻訳された Avalonia UI ベースの GUI を搭載。
-- **暗号化ペイロード統合**：AES-256 で保護された圧縮パッチデータを本体に内蔵しており、差分（デルタ）を即座かつ安全に適用できます。
+- **暗号化ペイロード統合**：リリースでは暗号化済みバイナリ（`PWAAT.exe` の SHA-256 鍵で AES-256 暗号化した `patch_payload.bin` を内蔵する `AATrilogyPatcher-linux` / `AATrilogyPatcher.exe`、および Android 版 `Patch-Android.bin`）のみを公開し、Steam Linux の起動オプション（`-- %command%`）も自動設定します。
+- **設定可能な自動アップデート（PC・Android）**：
+  - 初回起動時（既存セーブからの移行時を含む）に自動アップデート確認の有効化を選択できます。
+  - **タイトルメニュー** $\rightarrow$ **オプション** $\rightarrow$ **ゲーム設定** からいつでも切り替えでき、保存してタイトルへ戻ると即座に再確認を実行します。
+  - 更新 URL はハードコードせず、実行時の `update_url.txt` またはビルド時の `PWAAT_UPDATE_URL` 環境変数から解決します。
 
 ---
 
 ## インストール手順
 
 1. **[最新リリース（Releases）](https://github.com/CTPache/PWTrilogy-xMod/releases/latest)** ページへアクセスします。
-2. お使いの OS に対応したインストーラーをダウンロードします：
+2. お使いのプラットフォームに対応したインストーラーをダウンロードします：
    - **Windows**：`AATrilogyPatcher.exe` をダウンロード。
    - **Linux / Steam Deck**：`AATrilogyPatcher-linux` をダウンロード。
-3. パッチャーを起動します：
+   - **Android**：Google Play 公式アプリ（`jp.co.capcom.gyakusai123`）をインストール済みの状態で `PWAAT.apk` を導入して起動すると、`Patch-Android.bin` を取得して OBB を自動生成します。
+3. PC ではパッチャーを起動します：
    - Linux や Steam Deck では、実行前に実行権限を付与してください：
      ```bash
      chmod +x AATrilogyPatcher-linux
@@ -56,7 +61,7 @@
 4. パッチャーが Steam のインストールパスを自動検出します。自動検出されない場合やカスタムフォルダにインストールしている場合は、ディレクトリを手動で入力してください。
 5. 適切なターゲットバージョン（Windows 32-bit、Windows 64-bit、または Linux 64-bit）を選択し、**「パッチ適用」** をクリックします。
 6. 完了後、ゲームを起動します。別の言語で起動した場合は、**オプション** $\rightarrow$ **言語** メニューから希望の言語へ切り替えてください。
-   - Linux 環境では、Steam の起動オプションに以下の行を追加してください：
+   - Linux 環境では Steam 終了中であれば起動オプションが自動設定されます。起動中の場合は以下の行を Steam の起動オプションへ設定してください：
    ```
    sh -c 'exec ./PWAAT.x86_64' -- %command%
    ```

@@ -57,13 +57,6 @@ public partial class PatcherViewModel : ViewModelBase
         set
         {
             patcherStatus = value;
-            if (_navigateToMain != null)
-            {
-                LocalizationService.Instance.LanguageChanged -= RefreshLocalizedStrings;
-                _navigateToMain.Invoke();
-                return;
-            }
-
             UpdateStatusMessage();
         }
     }
@@ -311,13 +304,6 @@ public partial class PatcherViewModel : ViewModelBase
         }
         else
         {
-            if (_navigateToMain != null)
-            {
-                LocalizationService.Instance.LanguageChanged -= RefreshLocalizedStrings;
-                _navigateToMain.Invoke();
-                return;
-            }
-
             UpdateStatusMessage();
             if (_promptKind == ConfirmationPromptKind.LaunchGame)
             {

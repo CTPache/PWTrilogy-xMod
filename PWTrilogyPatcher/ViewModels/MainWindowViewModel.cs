@@ -50,6 +50,6 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public void SetPatcherViewModel()
     {
-        ContentViewModel = new PatcherViewModel();
+        ContentViewModel = new PatcherViewModel(SetMainViewModel);
     }
 }

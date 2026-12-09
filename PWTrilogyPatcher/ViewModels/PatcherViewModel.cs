@@ -57,6 +57,13 @@ public partial class PatcherViewModel : ViewModelBase
         set
         {
             patcherStatus = value;
+            if (_navigateToMain != null)
+            {
+                LocalizationService.Instance.LanguageChanged -= RefreshLocalizedStrings;
+                _navigateToMain.Invoke();
+                return;
+            }
+
             UpdateStatusMessage();
         }
     }
@@ -164,6 +171,7 @@ public partial class PatcherViewModel : ViewModelBase
     private bool _copiedCommand;
     private ConfirmationPromptKind _promptKind = ConfirmationPromptKind.None;
     private TaskCompletionSource<bool>? _confirmationTcs;
+    private readonly Action? _navigateToMain;
     private bool _isShuttingDown = false;
     private string gamePath = string.Empty;
     private string progressText = string.Empty;
@@ -209,8 +217,13 @@ public partial class PatcherViewModel : ViewModelBase
     [ObservableProperty]
     private string headerStatus = string.Empty;
 
-    public PatcherViewModel()
+    public PatcherViewModel() : this(null)
     {
+    }
+
+    public PatcherViewModel(Action? navigateToMain)
+    {
+        _navigateToMain = navigateToMain;
         updateMode = App.UpdateMode;
 
         HeaderStatus = LocalizationService.Instance.HeaderSelectPath;
@@ -298,6 +311,13 @@ public partial class PatcherViewModel : ViewModelBase
         }
         else
         {
+            if (_navigateToMain != null)
+            {
+                LocalizationService.Instance.LanguageChanged -= RefreshLocalizedStrings;
+                _navigateToMain.Invoke();
+                return;
+            }
+
             UpdateStatusMessage();
             if (_promptKind == ConfirmationPromptKind.LaunchGame)
             {
@@ -526,6 +546,13 @@ public partial class PatcherViewModel : ViewModelBase
                     steamPath);
                 _isShuttingDown = true;
                 App.Current?.Shutdown();
+                return;
+            }
+
+            if (_navigateToMain != null)
+            {
+                LocalizationService.Instance.LanguageChanged -= RefreshLocalizedStrings;
+                _navigateToMain.Invoke();
                 return;
             }
 

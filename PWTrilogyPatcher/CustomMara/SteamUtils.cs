@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 
 namespace PWTrilogyPatcher.CustomMara;
 
@@ -161,11 +162,6 @@ public static class SteamUtils
                 return LaunchOptionsStatus.ConfigNotFound;
             }
 
-            if (!allowWhenSteamRunning && IsSteamRunning())
-            {
-                return LaunchOptionsStatus.SteamRunningSkipped;
-            }
-
             var userdataDir = Path.Combine(steamPath, "userdata");
             if (!Directory.Exists(userdataDir))
             {
@@ -182,7 +178,7 @@ public static class SteamUtils
                 return LaunchOptionsStatus.ConfigNotFound;
             }
 
-            bool anyApplied = false;
+            var pendingWrites = new List<(string ConfigPath, string UpdatedContent)>();
             bool anyMatched = false;
 
             foreach (var localConfig in configs)
@@ -196,24 +192,328 @@ public static class SteamUtils
 
                 if (!string.Equals(updated, content, StringComparison.Ordinal))
                 {
-                    File.Copy(localConfig, localConfig + ".bak", true);
-                    File.WriteAllText(localConfig, updated);
-                    anyApplied = true;
+                    pendingWrites.Add((localConfig, updated));
                 }
             }
 
-            if (anyApplied)
+            if (pendingWrites.Count == 0)
             {
-                return LaunchOptionsStatus.Applied;
+                return anyMatched ? LaunchOptionsStatus.AlreadySet : LaunchOptionsStatus.AppSectionNotFound;
             }
 
-            return anyMatched ? LaunchOptionsStatus.AlreadySet : LaunchOptionsStatus.AppSectionNotFound;
+            if (!allowWhenSteamRunning && IsSteamRunning())
+            {
+                return LaunchOptionsStatus.SteamRunningSkipped;
+            }
+
+            foreach (var (configPath, updatedContent) in pendingWrites)
+            {
+                File.Copy(configPath, configPath + ".bak", true);
+                File.WriteAllText(configPath, updatedContent);
+            }
+
+            return LaunchOptionsStatus.Applied;
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[SteamUtils] Error updating launch options: {ex.Message}");
             return LaunchOptionsStatus.Error;
         }
+    }
+
+    public static bool IsFlatpakSteam(string? steamPath)
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(steamPath) &&
+            steamPath.Contains("com.valvesoftware.Steam", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return string.Equals(Environment.GetEnvironmentVariable("FLATPAK_ID"), "com.valvesoftware.Steam", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? FindNativeSteamExecutable(string? steamPath)
+    {
+        var pathEnv = Environment.GetEnvironmentVariable("PATH");
+        if (!string.IsNullOrWhiteSpace(pathEnv))
+        {
+            foreach (var dir in pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var candidate = Path.Combine(dir, "steam");
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        if (File.Exists("/usr/bin/steam"))
+        {
+            return "/usr/bin/steam";
+        }
+
+        if (!string.IsNullOrWhiteSpace(steamPath))
+        {
+            var steamSh = Path.Combine(steamPath, "steam.sh");
+            if (File.Exists(steamSh))
+            {
+                return steamSh;
+            }
+        }
+
+        return null;
+    }
+
+    public static async Task<bool> ShutdownSteamAsync(string? steamPath, TimeSpan timeout)
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            return !IsSteamRunning();
+        }
+
+        if (!IsSteamRunning())
+        {
+            return true;
+        }
+
+        bool isFlatpak = IsFlatpakSteam(steamPath);
+        try
+        {
+            if (isFlatpak)
+            {
+                TryRunDetached("flatpak", "run com.valvesoftware.Steam -shutdown");
+            }
+            else
+            {
+                var steamExe = FindNativeSteamExecutable(steamPath);
+                if (!string.IsNullOrEmpty(steamExe))
+                {
+                    TryRunDetached(steamExe, "-shutdown");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[SteamUtils] Error requesting graceful Steam shutdown: {ex.Message}");
+        }
+
+        var startTime = DateTime.UtcNow;
+        var gracefulLimit = TimeSpan.FromSeconds(Math.Min(4.5, timeout.TotalSeconds * 0.5));
+        while (DateTime.UtcNow - startTime < gracefulLimit)
+        {
+            if (!IsSteamRunning())
+            {
+                return true;
+            }
+            await Task.Delay(250);
+        }
+
+        // Force-terminate remaining Steam processes cleanly if graceful shutdown took too long
+        try
+        {
+            if (isFlatpak)
+            {
+                using var killProc = Process.Start(new ProcessStartInfo("flatpak", "kill com.valvesoftware.Steam")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+                if (killProc != null)
+                {
+                    await killProc.WaitForExitAsync();
+                }
+            }
+
+            foreach (var proc in Process.GetProcesses())
+            {
+                try
+                {
+                    string name = proc.ProcessName;
+                    if (string.Equals(name, "steam", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(name, "steamwebhelper", StringComparison.OrdinalIgnoreCase))
+                    {
+                        proc.Kill(entireProcessTree: true);
+                    }
+                }
+                catch
+                {
+                    // Ignore already-exited processes
+                }
+                finally
+                {
+                    proc.Dispose();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[SteamUtils] Error terminating Steam processes: {ex.Message}");
+        }
+
+        while (DateTime.UtcNow - startTime < timeout)
+        {
+            if (!IsSteamRunning())
+            {
+                return true;
+            }
+            await Task.Delay(200);
+        }
+
+        return !IsSteamRunning();
+    }
+
+    public static bool LaunchSteamClient(string? steamPath)
+    {
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (IsFlatpakSteam(steamPath))
+            {
+                return StartDetachedLinuxCommand("flatpak run com.valvesoftware.Steam");
+            }
+
+            var steamExe = FindNativeSteamExecutable(steamPath) ?? "steam";
+            return StartDetachedLinuxCommand($"\"{EscapeShellArg(steamExe)}\"");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[SteamUtils] Error launching Steam client: {ex.Message}");
+            return false;
+        }
+    }
+
+    public static void LaunchGame(
+        bool isSteamPlatform,
+        bool isLinuxNativeTarget,
+        string gameContentPath,
+        LaunchOptionsStatus? launchOptionsStatus,
+        string? steamPath)
+    {
+        try
+        {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            {
+                if (isSteamPlatform &&
+                    (!isLinuxNativeTarget ||
+                     launchOptionsStatus == LaunchOptionsStatus.Applied ||
+                     launchOptionsStatus == LaunchOptionsStatus.AlreadySet))
+                {
+                    const string steamUri = "steam://rungameid/787480";
+                    if (IsFlatpakSteam(steamPath) &&
+                        StartDetachedLinuxCommand($"flatpak run com.valvesoftware.Steam \"{steamUri}\""))
+                    {
+                        return;
+                    }
+
+                    var steamExe = FindNativeSteamExecutable(steamPath);
+                    if (!string.IsNullOrEmpty(steamExe) &&
+                        StartDetachedLinuxCommand($"\"{EscapeShellArg(steamExe)}\" \"{steamUri}\""))
+                    {
+                        return;
+                    }
+
+                    if (StartDetachedLinuxCommand($"xdg-open \"{steamUri}\""))
+                    {
+                        return;
+                    }
+                }
+
+                string nativeBin = Path.Combine(gameContentPath, NativeLinuxMarker);
+                if (File.Exists(nativeBin))
+                {
+                    Process.Start(new ProcessStartInfo(nativeBin)
+                    {
+                        WorkingDirectory = gameContentPath,
+                        UseShellExecute = false
+                    });
+                    return;
+                }
+            }
+            else
+            {
+                if (isSteamPlatform)
+                {
+                    try
+                    {
+                        Process.Start(new ProcessStartInfo("steam://rungameid/787480") { UseShellExecute = true });
+                        return;
+                    }
+                    catch
+                    {
+                        // Fallback to direct executable below
+                    }
+                }
+
+                string winExe = Path.Combine(gameContentPath, "PWAAT.exe");
+                if (File.Exists(winExe))
+                {
+                    Process.Start(new ProcessStartInfo(winExe)
+                    {
+                        WorkingDirectory = gameContentPath,
+                        UseShellExecute = true
+                    });
+                    return;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[SteamUtils] Error launching game: {ex.Message}");
+        }
+    }
+
+    private static void TryRunDetached(string fileName, string arguments)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(fileName, arguments)
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            });
+        }
+        catch
+        {
+            // Ignore launch failures during shutdown attempt
+        }
+    }
+
+    private static bool StartDetachedLinuxCommand(string shellCommand)
+    {
+        try
+        {
+            string wrapped = $"nohup {shellCommand} </dev/null >/dev/null 2>&1 &";
+            var psi = new ProcessStartInfo("/bin/sh")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            psi.ArgumentList.Add("-c");
+            psi.ArgumentList.Add(wrapped);
+            Process.Start(psi);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[SteamUtils] Failed detached launch ({shellCommand}): {ex.Message}");
+            return false;
+        }
+    }
+
+    private static string EscapeShellArg(string value)
+    {
+        return value.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("$", "\\$").Replace("`", "\\`");
     }
 
     // Traverses VDF strictly along Software -> Valve -> Steam -> Apps -> <appId>

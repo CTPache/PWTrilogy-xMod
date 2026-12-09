@@ -39,11 +39,14 @@ public partial class PatcherViewModel : ViewModelBase
     public string[] TargetVersions => LocalizationService.Instance.TargetVersions;
     public string PatchButtonText => LocalizationService.Instance.BtnPatch;
     public string BackButtonText => LocalizationService.Instance.BtnBack;
+    public string YesButtonText => LocalizationService.Instance.BtnYes;
+    public string NoButtonText => LocalizationService.Instance.BtnNo;
     public string LaunchCommandText => LinuxSteamLaunchCommand;
     public string CopyButtonText => _copiedCommand ? LocalizationService.Instance.BtnCopied : LocalizationService.Instance.BtnCopy;
     public bool ShowLaunchCommandCopy =>
         PatcherStatus == PatcherStatus.PatchSuccess &&
         TargetPlatform == TargetPlatform.Linux;
+    public bool ShowPostPatchBackButton => CanPatch && !IsPromptingConfirmation;
 
     private static bool didForcedUpdate = false;
     private bool detectedPath = false;
@@ -117,7 +120,10 @@ public partial class PatcherViewModel : ViewModelBase
             if (CheckValidGameFolder(value, true))
             {
                 PatcherStatus = PatcherStatus.ValidFolder;
+                if (!_isShuttingDown)
+            {
                 CanPatch = true;
+            }
                 return;
             }
 
@@ -146,9 +152,19 @@ public partial class PatcherViewModel : ViewModelBase
         }
     }
 
+    private enum ConfirmationPromptKind
+    {
+        None,
+        SteamRestart,
+        LaunchGame
+    }
+
     private PatcherStatus patcherStatus;
     private LaunchOptionsStatus? _launchOptionsStatus;
     private bool _copiedCommand;
+    private ConfirmationPromptKind _promptKind = ConfirmationPromptKind.None;
+    private TaskCompletionSource<bool>? _confirmationTcs;
+    private bool _isShuttingDown = false;
     private string gamePath = string.Empty;
     private string progressText = string.Empty;
     private string totalText = string.Empty;
@@ -159,6 +175,19 @@ public partial class PatcherViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool canPatch;
+
+    partial void OnCanPatchChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowPostPatchBackButton));
+    }
+
+    [ObservableProperty]
+    private bool isPromptingConfirmation;
+
+    partial void OnIsPromptingConfirmationChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowPostPatchBackButton));
+    }
 
     [ObservableProperty]
     private bool startedPatch;
@@ -251,6 +280,8 @@ public partial class PatcherViewModel : ViewModelBase
         OnPropertyChanged(nameof(TargetVersions));
         OnPropertyChanged(nameof(PatchButtonText));
         OnPropertyChanged(nameof(BackButtonText));
+        OnPropertyChanged(nameof(YesButtonText));
+        OnPropertyChanged(nameof(NoButtonText));
         OnPropertyChanged(nameof(CopyButtonText));
 
         if (PatcherStatus == PatcherStatus.Downloading)
@@ -261,9 +292,17 @@ public partial class PatcherViewModel : ViewModelBase
         {
             UpdatePatchProgress();
         }
+        else if (_promptKind == ConfirmationPromptKind.SteamRestart)
+        {
+            Status = LocalizationService.Instance.SteamRestartPrompt;
+        }
         else
         {
             UpdateStatusMessage();
+            if (_promptKind == ConfirmationPromptKind.LaunchGame)
+            {
+                Status += $"{Environment.NewLine}{Environment.NewLine}{LocalizationService.Instance.LaunchGamePrompt}";
+            }
             if (detectedPath && PatcherStatus == PatcherStatus.ValidFolder)
             {
                 Status = $"{LocalizationService.Instance.StatusDetectedFolder}{Environment.NewLine}{Environment.NewLine}{Status}";
@@ -294,6 +333,35 @@ public partial class PatcherViewModel : ViewModelBase
         OnPropertyChanged(nameof(CopyButtonText));
     }
 
+    [RelayCommand]
+    private void ConfirmYes()
+    {
+        _confirmationTcs?.TrySetResult(true);
+    }
+
+    [RelayCommand]
+    private void ConfirmNo()
+    {
+        _confirmationTcs?.TrySetResult(false);
+    }
+
+    private async Task<bool> AskConfirmationAsync(ConfirmationPromptKind kind)
+    {
+        _promptKind = kind;
+        _confirmationTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        IsPromptingConfirmation = true;
+        try
+        {
+            return await _confirmationTcs.Task;
+        }
+        finally
+        {
+            IsPromptingConfirmation = false;
+            _promptKind = ConfirmationPromptKind.None;
+            _confirmationTcs = null;
+        }
+    }
+
     private bool isDecrypting = false;
 
     [RelayCommand]
@@ -301,6 +369,7 @@ public partial class PatcherViewModel : ViewModelBase
     {
         CanPatch = false;
         StartedPatch = true;
+        _isShuttingDown = false;
         _launchOptionsStatus = null;
         _copiedCommand = false;
         OnPropertyChanged(nameof(CopyButtonText));
@@ -384,20 +453,37 @@ public partial class PatcherViewModel : ViewModelBase
 
             // Configure Steam launch options if applicable
             _launchOptionsStatus = null;
+            string steamPath = string.Empty;
             try
             {
                 if (GamePlatform == GamePlatform.Steam)
                 {
-                    var steamPath = SteamUtils.GetSteamPath();
+                    steamPath = SteamUtils.GetSteamPath();
                     if (!string.IsNullOrWhiteSpace(steamPath))
                     {
-                        if (TargetPlatform == TargetPlatform.Linux)
+                        _launchOptionsStatus = TargetPlatform == TargetPlatform.Linux
+                            ? SteamUtils.SetSteamLaunchOptions(steamPath, "787480", LinuxSteamLaunchCommand)
+                            : SteamUtils.ClearSteamLaunchOptions(steamPath, "787480");
+
+                        if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) &&
+                            !updateMode &&
+                            _launchOptionsStatus == LaunchOptionsStatus.SteamRunningSkipped)
                         {
-                            _launchOptionsStatus = SteamUtils.SetSteamLaunchOptions(steamPath, "787480", LinuxSteamLaunchCommand);
-                        }
-                        else
-                        {
-                            _launchOptionsStatus = SteamUtils.ClearSteamLaunchOptions(steamPath, "787480");
+                            Status = LocalizationService.Instance.SteamRestartPrompt;
+                            bool shouldRestartSteam = await AskConfirmationAsync(ConfirmationPromptKind.SteamRestart);
+                            if (shouldRestartSteam)
+                            {
+                                Status = LocalizationService.Instance.StatusRestartingSteam;
+                                bool stopped = await Task.Run(() => SteamUtils.ShutdownSteamAsync(steamPath, TimeSpan.FromSeconds(10)));
+                                if (stopped)
+                                {
+                                    _launchOptionsStatus = TargetPlatform == TargetPlatform.Linux
+                                        ? SteamUtils.SetSteamLaunchOptions(steamPath, "787480", LinuxSteamLaunchCommand)
+                                        : SteamUtils.ClearSteamLaunchOptions(steamPath, "787480");
+                                }
+                                SteamUtils.LaunchSteamClient(steamPath);
+                                await Task.Delay(1500);
+                            }
                         }
                     }
                 }
@@ -421,10 +507,29 @@ public partial class PatcherViewModel : ViewModelBase
                 {
                     Process.Start(new ProcessStartInfo("steam://rungameid/787480") { UseShellExecute = true });
                 }
+                _isShuttingDown = true;
                 App.Current?.Shutdown();
+                return;
             }
 
             PatcherStatus = PatcherStatus.PatchSuccess;
+            Status += $"{Environment.NewLine}{Environment.NewLine}{LocalizationService.Instance.LaunchGamePrompt}";
+
+            bool shouldLaunchGame = await AskConfirmationAsync(ConfirmationPromptKind.LaunchGame);
+            if (shouldLaunchGame)
+            {
+                SteamUtils.LaunchGame(
+                    GamePlatform == GamePlatform.Steam,
+                    TargetPlatform == TargetPlatform.Linux,
+                    gamePath,
+                    _launchOptionsStatus,
+                    steamPath);
+                _isShuttingDown = true;
+                App.Current?.Shutdown();
+                return;
+            }
+
+            UpdateStatusMessage();
         }
         catch (Exception e)
         {
@@ -444,7 +549,10 @@ public partial class PatcherViewModel : ViewModelBase
                 }
                 catch {}
             }
-            CanPatch = true;
+            if (!_isShuttingDown)
+            {
+                CanPatch = true;
+            }
         }
     }
 

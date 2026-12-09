@@ -475,6 +475,81 @@ public class LocalizationService
         _ => "Copied!"
     };
 
+    public string BtnYes => CurrentLanguage switch
+    {
+        AppLanguage.Spanish => "Sí",
+        AppLanguage.Italian => "Sì",
+        AppLanguage.English => "Yes",
+        AppLanguage.PortugueseBrazil => "Sim",
+        AppLanguage.French => "Oui",
+        AppLanguage.German => "Ja",
+        AppLanguage.Japanese => "はい",
+        AppLanguage.Korean => "예",
+        AppLanguage.ChineseSimplified => "是",
+        AppLanguage.ChineseTraditional => "是",
+        _ => "Yes"
+    };
+
+    public string BtnNo => CurrentLanguage switch
+    {
+        AppLanguage.Spanish => "No",
+        AppLanguage.Italian => "No",
+        AppLanguage.English => "No",
+        AppLanguage.PortugueseBrazil => "Não",
+        AppLanguage.French => "Non",
+        AppLanguage.German => "Nein",
+        AppLanguage.Japanese => "いいえ",
+        AppLanguage.Korean => "아니요",
+        AppLanguage.ChineseSimplified => "否",
+        AppLanguage.ChineseTraditional => "否",
+        _ => "No"
+    };
+
+    public string SteamRestartPrompt => CurrentLanguage switch
+    {
+        AppLanguage.Spanish => $"Steam está abierto y no se han podido editar los parámetros de lanzamiento.{Environment.NewLine}{Environment.NewLine}¿Quieres reiniciar Steam ahora para configurarlos automáticamente?",
+        AppLanguage.Italian => $"Steam è aperto e non è stato possibile modificare le opzioni di avvio.{Environment.NewLine}{Environment.NewLine}Vuoi riavviare Steam ora per configurarle automaticamente?",
+        AppLanguage.English => $"Steam is running and launch options could not be edited automatically.{Environment.NewLine}{Environment.NewLine}Do you want to restart Steam now to configure them?",
+        AppLanguage.PortugueseBrazil => $"O Steam está aberto e não foi possível editar as opções de inicialização.{Environment.NewLine}{Environment.NewLine}Deseja reiniciar o Steam agora para configurá-las automaticamente?",
+        AppLanguage.French => $"Steam est ouvert et les options de lancement n'ont pas pu être modifiées.{Environment.NewLine}{Environment.NewLine}Voulez-vous redémarrer Steam maintenant pour les configurer automatiquement ?",
+        AppLanguage.German => $"Steam läuft derzeit, sodass die Startoptionen nicht bearbeitet werden konnten.{Environment.NewLine}{Environment.NewLine}Möchtest du Steam jetzt neu starten, um sie automatisch einzurichten?",
+        AppLanguage.Japanese => $"Steamが起動中のため、起動オプションを変更できませんでした。{Environment.NewLine}{Environment.NewLine}Steamを再起動して自動設定しますか？",
+        AppLanguage.Korean => $"Steam이 실행 중이어서 시작 옵션을 수정할 수 없습니다.{Environment.NewLine}{Environment.NewLine}자동 설정을 위해 지금 Steam을 다시 시작하시겠습니까?",
+        AppLanguage.ChineseSimplified => $"Steam 正在运行，无法修改启动选项。{Environment.NewLine}{Environment.NewLine}是否现在重启 Steam 以自动配置？",
+        AppLanguage.ChineseTraditional => $"Steam 正在執行，無法修改啟動選項。{Environment.NewLine}{Environment.NewLine}是否現在重新啟動 Steam 以自動設定？",
+        _ => $"Steam is running and launch options could not be edited automatically.{Environment.NewLine}{Environment.NewLine}Do you want to restart Steam now to configure them?"
+    };
+
+    public string StatusRestartingSteam => CurrentLanguage switch
+    {
+        AppLanguage.Spanish => "Cerrando Steam, configurando parámetros de lanzamiento y relanzando Steam...",
+        AppLanguage.Italian => "Chiusura di Steam, configurazione delle opzioni di avvio e riavvio di Steam...",
+        AppLanguage.English => "Closing Steam, configuring launch options, and relaunching Steam...",
+        AppLanguage.PortugueseBrazil => "Fechando o Steam, configurando as opções de inicialização e reiniciando o Steam...",
+        AppLanguage.French => "Fermeture de Steam, configuration des options de lancement et relance de Steam...",
+        AppLanguage.German => "Steam wird beendet, Startoptionen werden konfiguriert und Steam wird neu gestartet...",
+        AppLanguage.Japanese => "Steamを終了し、起動オプションを設定してSteamを再起動しています...",
+        AppLanguage.Korean => "Steam을 종료하고 시작 옵션을 설정한 뒤 Steam을 다시 실행하는 중...",
+        AppLanguage.ChineseSimplified => "正在关闭 Steam、配置启动选项并重新启动 Steam...",
+        AppLanguage.ChineseTraditional => "正在關閉 Steam、設定啟動選項並重新啟動 Steam...",
+        _ => "Closing Steam, configuring launch options, and relaunching Steam..."
+    };
+
+    public string LaunchGamePrompt => CurrentLanguage switch
+    {
+        AppLanguage.Spanish => "¿Quieres ejecutar el juego ahora?",
+        AppLanguage.Italian => "Vuoi avviare il gioco ora?",
+        AppLanguage.English => "Do you want to launch the game now?",
+        AppLanguage.PortugueseBrazil => "Deseja iniciar o jogo agora?",
+        AppLanguage.French => "Voulez-vous lancer le jeu maintenant ?",
+        AppLanguage.German => "Möchtest du das Spiel jetzt starten?",
+        AppLanguage.Japanese => "今すぐゲームを起動しますか？",
+        AppLanguage.Korean => "지금 게임을 실행하시겠습니까?",
+        AppLanguage.ChineseSimplified => "是否立即启动游戏？",
+        AppLanguage.ChineseTraditional => "是否立即啟動遊戲？",
+        _ => "Do you want to launch the game now?"
+    };
+
     public string StatusPatchError => CurrentLanguage switch
     {
         AppLanguage.Spanish => $"Error al aplicar el parche.{Environment.NewLine}Revisa el archivo error.log{Environment.NewLine}{Environment.NewLine}Si necesitas soporte técnico, visita el servidor{Environment.NewLine}de Discord de Traducciones Kurain.",

@@ -129,45 +129,48 @@
 				  RowDefinitions="*,Auto"
 				  IsVisible="{Binding StartedPatch}">
 
-				<StackPanel Grid.Row="0"
-							VerticalAlignment="Center"
-							Spacing="12">
-					<SelectableTextBlock TextAlignment="Center"
-										 VerticalAlignment="Center"
-										 TextWrapping="Wrap"
-										 FontFamily="{StaticResource GameFont}"
-										 FontSize="24"
-										 LineHeight="32"
-										 Foreground="{Binding CanPatch, Converter={StaticResource TextColorConverter}}"
-										 Text="{Binding Status}"/>
+				<ScrollViewer Grid.Row="0"
+							  VerticalScrollBarVisibility="Auto"
+							  HorizontalScrollBarVisibility="Disabled">
+					<StackPanel VerticalAlignment="Center"
+								Spacing="12">
+						<SelectableTextBlock TextAlignment="Center"
+											 VerticalAlignment="Center"
+											 TextWrapping="Wrap"
+											 FontFamily="{StaticResource GameFont}"
+											 FontSize="22"
+											 LineHeight="29"
+											 Foreground="{Binding CanPatch, Converter={StaticResource TextColorConverter}}"
+											 Text="{Binding Status}"/>
 
-					<Grid ColumnDefinitions="*,Auto"
-						  IsVisible="{Binding ShowLaunchCommandCopy}"
-						  Margin="24,0,24,0">
-						<TextBox Grid.Column="0"
-								 IsReadOnly="True"
-								 Text="{Binding LaunchCommandText}"
-								 FontSize="15"
-								 HorizontalContentAlignment="Center"
-								 VerticalContentAlignment="Center"/>
-						<Button x:CompileBindings="False"
-								Grid.Column="1"
-								Margin="8,0,0,0"
-								Content="{Binding CopyButtonText}"
-								Command="{Binding CopyLaunchCommandCommand}"
-								Padding="14,6"
-								FontFamily="{StaticResource GameFont}"
-								FontSize="16"
-								VerticalAlignment="Stretch"/>
-					</Grid>
-				</StackPanel>
+						<Grid ColumnDefinitions="*,Auto"
+							  IsVisible="{Binding ShowLaunchCommandCopy}"
+							  Margin="24,0,24,0">
+							<TextBox Grid.Column="0"
+									 IsReadOnly="True"
+									 Text="{Binding LaunchCommandText}"
+									 FontSize="15"
+									 HorizontalContentAlignment="Center"
+									 VerticalContentAlignment="Center"/>
+							<Button x:CompileBindings="False"
+									Grid.Column="1"
+									Margin="8,0,0,0"
+									Content="{Binding CopyButtonText}"
+									Command="{Binding CopyLaunchCommandCommand}"
+									Padding="14,6"
+									FontFamily="{StaticResource GameFont}"
+									FontSize="16"
+									VerticalAlignment="Stretch"/>
+						</Grid>
+					</StackPanel>
+				</ScrollViewer>
 
 				<Button x:CompileBindings="False"
 						Grid.Row="1"
 						Margin="0,6,0,6"
 						Classes="GameButton"
 						HorizontalAlignment="Center"
-						IsVisible="{Binding CanPatch}"
+						IsVisible="{Binding ShowPostPatchBackButton}"
 						Command="{Binding $parent[Window].DataContext.SetMainViewModel}">
 					<TextBlock TextAlignment="Center"
 							   VerticalAlignment="Center"
@@ -177,6 +180,41 @@
 							   Foreground="White"
 							   Text="{Binding BackButtonText}"/>
 				</Button>
+
+				<Grid Grid.Row="1"
+					  ColumnDefinitions="*,*"
+					  Margin="0,6,0,6"
+					  IsVisible="{Binding IsPromptingConfirmation}">
+
+					<Button x:CompileBindings="False"
+							Grid.Column="0"
+							Classes="GameButton"
+							HorizontalAlignment="Center"
+							Command="{Binding ConfirmYesCommand}">
+						<TextBlock TextAlignment="Center"
+								   VerticalAlignment="Center"
+								   FontFamily="{StaticResource GameFont}"
+								   FontSize="22"
+								   LineHeight="23"
+								   Foreground="White"
+								   Text="{Binding YesButtonText}"/>
+					</Button>
+
+					<Button x:CompileBindings="False"
+							Grid.Column="1"
+							Classes="GameButton"
+							HorizontalAlignment="Center"
+							Command="{Binding ConfirmNoCommand}">
+						<TextBlock TextAlignment="Center"
+								   VerticalAlignment="Center"
+								   FontFamily="{StaticResource GameFont}"
+								   FontSize="22"
+								   LineHeight="23"
+								   Foreground="White"
+								   Text="{Binding NoButtonText}"/>
+					</Button>
+
+				</Grid>
 
 			</Grid>
 			

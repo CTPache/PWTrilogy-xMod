@@ -4,7 +4,7 @@
 
 **PWTrilogy-xMod** は、『逆転裁判123 成歩堂セレクション（Phoenix Wright: Ace Attorney Trilogy）』を**決定版**へと進化させるために制作された、コミュニティ主導の拡張およびコンテンツアップデート MOD です。
 
-カプコン公式の収録言語を変更することなく、新しいインタラクティブルーム、QoL（快適性）向上機能、ゲーム内オーケストラサウンドトラック、Linux（Steam Deck）および Windows 向けのネイティブ 64 ビット対応、そして多言語の共存を実現する包括的な MOD となっています。
+カプコン公式の収録言語を変更することなく、新しいインタラクティブルーム、QoL（快適性）向上機能、クラシック表現や会話の復元、ゲーム内オーケストラサウンドトラック、Linux（Steam Deck）・Windows・Android 向けのネイティブ対応、そして多言語の共存を実現する包括的な MOD となっています。
 
 ---
 
@@ -20,20 +20,29 @@
 - **Steam 双方向同期**：Steam で解除した実績を自動で検出・同期するほか、オフラインプレイ中に獲得した勲章を後から Steam アカウントへアップロードすることも可能です。
 - 勲章解除時にゲーム内でポップアップ通知を表示します。
 
-### 会話ログ（ダイアログ履歴）
+### 会話ログ＆提示済みマーク（Evidence Tracker）
 ![alt text](image.png)
-- ゲームプレイ中、いつでも過去の会話をさかのぼって確認できます。
+- **会話ログ**：ゲームプレイ中、いつでも過去の会話や証言、選択肢、提示した証拠品を振り返ることができます。
+- **提示済みマーク**：全 3 作の探偵パートで証拠品や人物ファイルを提示する際、**新しい反応！**／**提示済み**を表示します（**オプション** $\rightarrow$ **ゲーム設定** でいつでも切替可能）。
 
 ### ゲーム内オーケストラサウンドトラック
-- 本編のプレイ中に、オリジナル音源とオーケストラアレンジ楽曲をいつでも切り替えられる新しいオプションを追加しました。
+- 本編のプレイ中に、再生中の曲を途切れさせることなくオリジナル音源とオーケストラアレンジ楽曲をいつでも切り替えられます。
 
-### 拡張された音楽室（ミュージックプレイヤー）
+### 拡張された音楽室＆アクションスタジオ
 ![alt text](image-2.png)
-- アルバム『*逆転裁判 meets オーケストラ（Gyakuten Meets Orchestra）*』をはじめとする追加楽曲をギャラリーの音楽プレイヤーに収録しました。
+- **拡張された音楽室**：アルバム『*逆転裁判 meets オーケストラ*』に加え、『*成歩堂セレクション*』アルバム、ジャズ・ピアノ楽曲、さらに全 11 言語対応の未使用楽曲 3 曲を収録しました。
+- **アクションスタジオ拡張**：数十種類の未使用・未収録モーションを公式名称で復元し、真宵、千尋（春美）、荷星、諸平野、御剣のボーナスアニメーションも追加しました。
 
-### マルチプラットフォーム・ネイティブ 64 ビット対応
+### QoL 向上＆クラシック要素の復元
+- **多言語対応ゲームオーバー扉＆リトライ**：全 11 言語に対応した立体ロゴ付きのゲームオーバー扉と、直前の選択からやり直せるリトライ機能を搭載。
+- **UI 非表示・英語成歩堂クラシックボイス・画面フラッシュ設定**：いつでも UI を非表示にでき、**オプション** $\rightarrow$ **言語** から成歩堂の英語ボイスを **モダン／クラシック** で切り替え可能。**オプション** $\rightarrow$ **ゲーム設定** で強いフラッシュ演出も抑えられます。
+- **サイコ・ロック、ゲージ回復、実績改善**：『逆転裁判2』でのサイコ・ロック演出短縮、サイコ・ロック中のセーブ対応、パート間の体力全回復、チャプター選択やストーリーモード時の実績制限緩和を実装。
+- **グラフィック・会話・ボイスの復元**：芝九蔵虎之助の GBA 版ブレイクダウン（フラッシュ設定連動）、高解像度グラフィック・法廷背景の復元、欠落会話や 1-5 御剣／2-4 千尋の「待った！」ボイスも復元しました。
+
+### マルチプラットフォームネイティブ対応（PC・Android）
 - **ネイティブ Linux（64-bit）**：Vulkan/OpenGL 描画に対応したネイティブ実行ファイルとライブラリにより、Linux デスクトップ環境や **Steam Deck** で快適に動作します。
 - **Windows（64-bit / 32-bit）**：最新 CPU 向けの 64 ビットランタイムに対応しつつ、互換性確保のためオリジナルの 32 ビットランタイムも保持しています。
+- **Android**：タッチ操作に最適化した統合ネイティブアプリ（`PWAAT.apk`）により、Google Play 公式版の自動認証と OBB の自動生成に対応します。
 
 ### オールインワン汎用パッチャー＆自動アップデート（PWTrilogyPatcher）
 - ゲーム対応の **10 言語**（Español, Italiano, English, Português-BR, Français, Deutsch, 日本語, 한국어, 简体中文, 繁體中文）に翻訳された Avalonia UI ベースの GUI を搭載。
@@ -99,11 +108,14 @@ Steam Deck を<i>デスクトップモード</i>に切り替え、<code>AATrilog
 - **MOD 開発・Romhacking・エンジニアリング：** [CTPache](https://github.com/CTPache)
 - **パッチャー開発（Avalonia / Mara）：** [Worst Aqua Player](https://github.com/WorstAquaPlayer), [CTPache](https://github.com/CTPache), [legendaryX77](https://github.com/legendaryX77)
 - **UI デザイン・テキスト調整：** [JauCR](https://github.com/JauCR), [CTPache](https://github.com/CTPache)
+- **スプライト復元・アート修正：** [Tox](https://www.youtube.com/@tox2564)
 
 ### 翻訳
 - スペイン語：[Traducciones Kurain](https://github.com/Traducciones-Kurain/PWTrilogy-ESP/blob/master/README.md)
 - イタリア語：[Dragon Punk Team](https://dragonpunkteam.altervista.org/phoenix-wright-ace-attorney-trilogy/)
 
 ### スペシャルサンクス
+- 会話ログ機能の元となった History Mod の作者 [Pingo](https://github.com/Gabriel28020) 氏に感謝いたします。
+- 探偵パートの提示済みマーク機能の元となった [AceAttorneyTrilogy-EvidenceTracker](https://github.com/Wheekz/AceAttorneyTrilogy-EvidenceTracker)（MIT）の作者 [wheekz](https://github.com/Wheekz) 氏に感謝いたします。
 - パッチ用ライブラリ「Mara」および関連ツールを提供してくださった [Darkmet98](https://github.com/Darkmet98) 氏に感謝いたします。
 - *『逆転裁判』* シリーズを生み出してくださった **巧舟（Shu Takumi）** 氏に深く感謝いたします。

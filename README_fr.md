@@ -4,7 +4,7 @@
 
 **PWTrilogy-xMod** est une extension communautaire et mise à jour de contenu conçue pour transformer *Phoenix Wright: Ace Attorney Trilogy* en **édition définitive** du jeu.
 
-Il s'agit d'un mod complet qui enrichit l'expérience avec de nouvelles salles interactives, des améliorations de confort (QoL), une bande-son orchestrale dynamique, la prise en charge native 64 bits sous Linux (Steam Deck) et Windows, ainsi qu'une coexistence multilingue sans altérer les langues officielles de CAPCOM.
+Il s'agit d'un mod complet qui enrichit l'expérience avec de nouvelles salles interactives, des améliorations de confort (QoL), des restaurations graphiques et de dialogues, une bande-son orchestrale dynamique, la prise en charge native sous Linux (Steam Deck), Windows et Android, ainsi qu'une coexistence multilingue sans altérer les langues officielles de CAPCOM.
 
 ---
 
@@ -20,20 +20,29 @@ Il s'agit d'un mod complet qui enrichit l'expérience avec de nouvelles salles i
 - **Synchronisation bidirectionnelle avec Steam** : Détecte et synchronise automatiquement les succès débloqués sur Steam, et permet d'envoyer vers votre compte les distinctions obtenues en jouant hors ligne.
 - Notifications contextuelles en jeu lors du déblocage d'une distinction.
 
-### Historique des dialogues
+### Historique des dialogues et Suivi des preuves
 ![alt text](image.png)
-- Consultez les conversations précédentes à tout moment pendant la partie.
+- **Historique des dialogues** : Consultez les conversations précédentes, témoignages, choix et preuves présentées à tout moment.
+- **Suivi des preuves** : Indique les preuves et profils **Nouveaux** ou **Déjà vus** lors des présentations en enquête dans les trois jeux (activable dans **Options** $\rightarrow$ **Paramètres du jeu**).
 
 ### Bande-son orchestrale en jeu
-- Nouvelle option en jeu permettant d'alterner à tout moment entre la bande-son originale et les arrangements orchestraux tout au long de l'histoire.
+- Nouvelle option en jeu permettant d'alterner en direct entre la bande-son originale et les arrangements orchestraux sans redémarrer la piste en cours.
 
-### Salle de musique étendue
+### Salle de musique et Action Studio étendus
 ![alt text](image-2.png)
-- Nouveaux morceaux ajoutés au lecteur musical de la Galerie, incluant l'album *« Gyakuten Meets Orchestra »*.
+- **Salle de musique étendue** : Ajoute *« Gyakuten Meets Orchestra »*, l'album dédié *« Phoenix Wright: Ace Attorney Trilogy »*, des pistes *Jazz* / *Piano* et 3 morceaux inutilisés restaurés dans les 11 langues.
+- **Action Studio étendu** : Restaure des dizaines de poses et animations inédites ou manquantes avec leurs noms officiels, plus des animations bonus pour Maya Fey, Mia Fey (canalisée par Pearl), Will Powers, Richard Wellington et Miles Edgeworth.
 
-### Support multiplateforme natif 64 bits
+### Confort de jeu et restaurations classiques
+- **Portes Game Over localisées et Réessayer** : Portes métalliques en relief dans les 11 langues avec points de reprise avant votre dernier choix.
+- **Masquer l'UI, Voix classiques de Phoenix et Flashs** : Masquez les boîtes de dialogue et l'interface à tout moment, choisissez la voix anglaise **Moderne** ou **Classique** de Phoenix dans **Options** $\rightarrow$ **Langue**, et réduisez les flashs blancs dans **Options** $\rightarrow$ **Paramètres du jeu**.
+- **Verrous-Psyché, jauge de vie et succès** : Entrée accélérée dans les Verrous-Psyché de *Justice for All*, sauvegarde pendant les Verrous-Psyché, restauration complète de la vie entre les segments et gestion plus juste des succès en Sélection de chapitres et Mode Histoire.
+- **Restaurations d'art, sprites, dialogues et voix** : Craquage GBA classique de Furio Tigre, illustrations HD non recadrées, décors nets du tribunal, dialogues et plans de situation restaurés, ainsi que les *« Un instant ! »* d'Edgeworth (1-5) et Mia (2-4).
+
+### Support multiplateforme natif (PC et Android)
 - **Linux natif (64 bits)** : Exécutable et bibliothèques natifs avec rendu Vulkan/OpenGL, idéal pour les PC sous Linux et le **Steam Deck**.
 - **Windows (64 bits et 32 bits)** : Environnements d'exécution 64 bits pour les processeurs modernes. L'environnement 32 bits d'origine est conservé pour garantir une compatibilité totale.
+- **Android** : Application native unifiée (`PWAAT.apk`) avec interface tactile adaptée, vérification automatique de la version officielle Google Play et génération automatique de l'OBB.
 
 ### Patcheur universel autonome et Mises à jour automatiques (PWTrilogyPatcher)
 - Interface graphique Avalonia UI traduite dans les **10 langues** du jeu (Español, Italiano, English, Português-BR, Français, Deutsch, 日本語, 한국어, 简体中文, 繁體中文).
@@ -99,11 +108,14 @@ Passez en <i>Mode Bureau (Desktop Mode)</i> sur votre Steam Deck, téléchargez 
 - **Développement du mod, Romhacking & Ingénierie :** [CTPache](https://github.com/CTPache)
 - **Développement du patcheur (Avalonia / Mara) :** [Worst Aqua Player](https://github.com/WorstAquaPlayer), [CTPache](https://github.com/CTPache), [legendaryX77](https://github.com/legendaryX77)
 - **Design d'interface et ajustements de textes :** [JauCR](https://github.com/JauCR), [CTPache](https://github.com/CTPache)
+- **Restauration de sprites et graphismes :** [Tox](https://www.youtube.com/@tox2564)
 
 ### Traductions
 - Espagnol : [Traducciones Kurain](https://github.com/Traducciones-Kurain/PWTrilogy-ESP/blob/master/README.md)
 - Italien : [Dragon Punk Team](https://dragonpunkteam.altervista.org/phoenix-wright-ace-attorney-trilogy/)
 
 ### Remerciements particuliers
+- À [Pingo](https://github.com/Gabriel28020) pour le mod original d'Historique des dialogues.
+- À [wheekz](https://github.com/Wheekz) pour [AceAttorneyTrilogy-EvidenceTracker](https://github.com/Wheekz/AceAttorneyTrilogy-EvidenceTracker) (MIT), intégré nativement pour le suivi des preuves en enquête.
 - À [Darkmet98](https://github.com/Darkmet98) pour la bibliothèque et les outils de patching Mara.
 - À **Shu Takumi** pour avoir donné vie à la saga *Ace Attorney*.

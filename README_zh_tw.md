@@ -4,7 +4,7 @@
 
 **PWTrilogy-xMod** 是一款由社群驅動的擴充與內容更新模組，旨在將《逆轉裁判123：成步堂精選集》（*Phoenix Wright: Ace Attorney Trilogy*）打造成真正的**終極版**。
 
-作為一款全方位的強化模組，它在保留 CAPCOM 官方所有原版語言的同時，新增了互動藝廊展廳、多項體驗優化（QoL）、動態管弦樂原聲、針對 Linux（Steam Deck）與 Windows 的原生 64 位元支援以及多語言共存機制。
+作為一款全方位的強化模組，它在保留 CAPCOM 官方所有原版語言的同時，新增了互動藝廊展廳、多項體驗優化（QoL）、經典美術與對話還原、動態管弦樂原聲、針對 Linux（Steam Deck）、Windows 與 Android 的原生支援以及多語言共存機制。
 
 ---
 
@@ -20,20 +20,29 @@
 - **Steam 雙向同步**：自動偵測並同步 Steam 上已解鎖的成就，同時支援將離線遊玩期間獲得的勳章上傳至您的 Steam 帳號。
 - 解鎖勳章時於遊戲內彈出提示通知。
 
-### 對話歷史紀錄
+### 對話歷史紀錄與已出示標記（Evidence Tracker）
 ![alt text](image.png)
-- 遊玩過程中可隨時回顧先前的對話內容。
+- **對話歷史紀錄**：遊玩過程中可隨時回顧先前的對話、證言、選項與出示過的證物。
+- **已出示標記**：在三部作品的偵探部分出示證物和人物資料時自動標記 **新反應！** 或 **已出示**（可在 **選項** $\rightarrow$ **遊戲設定** 中隨時開關）。
 
 ### 遊戲內管弦樂原聲切換
-- 在遊戲中新增獨立選項，可在劇情推進期間隨時切換原版配樂與管弦樂重編版配樂。
+- 在遊戲中新增獨立選項，可在劇情推進期間無縫切換原版配樂與管弦樂重編版配樂，無須重頭播放目前曲目。
 
-### 擴充音樂室
+### 擴充音樂室與動作工作室
 ![alt text](image-2.png)
-- 藝廊音樂播放器新增多首曲目，包含專輯《*逆轉裁判 meets 管弦樂（Gyakuten Meets Orchestra）*》。
+- **擴充音樂室**：收錄專輯《*逆轉裁判 meets 管弦樂*》、《*成步堂精選集*》專屬專輯、爵士/鋼琴補全曲目以及 3 首還原的未使用曲目（涵蓋全部 11 種語言）。
+- **動作工作室擴充**：以官方名稱還原數十個未使用或缺失的角色動作，並新增真宵、千尋（春美）、荷星、諸平野與御劍的獎勵動畫。
 
-### 原生 64 位元多平台支援
+### 體驗優化與經典還原
+- **多語言 Game Over 鐵門與重試**：全部 11 種語言的浮雕金屬鐵門以及回到上一次選擇前的重試存檔點。
+- **隱藏介面、成步堂經典英語語音與閃屏開關**：隨時隱藏對話框與 UI 方便截圖，在 **選項** $\rightarrow$ **語言** 中切換成步堂 **現代/經典** 英語語音，並可在 **遊戲設定** 中減弱強白光閃爍。
+- **心靈枷鎖、生命值與成就優化**：加快《逆轉裁判2》心靈枷鎖進入演出、支援心靈枷鎖期間存檔、章節銜接自動補滿生命值，以及更合理的章節選擇/故事模式成就機制。
+- **美術、立繪、對話與語音還原**：還原芝九藏虎之助的 GBA 經典崩潰演出（連動閃屏選項）、高畫質無裁切立繪與清晰法庭背景、補全缺失對話，以及 1-5 御劍與 2-4 千尋的「等等！」語音。
+
+### 原生多平台支援（PC 與 Android）
 - **原生 Linux（64 位元）**：提供基於 Vulkan/OpenGL 渲染的原生執行檔與執行時期函式庫，非常適合 Linux 桌面與 **Steam Deck**。
 - **Windows（64 位元與 32 位元）**：為現代處理器提供 64 位元執行環境，同時保留原版 32 位元執行環境以確保完整相容性。
+- **Android**：提供觸控最佳化的統一原生應用程式（`PWAAT.apk`），自動驗證 Google Play 正版安裝並自動產生補丁 OBB。
 
 ### 自包含通用補丁安裝程式與自動更新（PWTrilogyPatcher）
 - 基於 Avalonia UI 的圖形介面，完整支援遊戲內 **10 種語言**（Español, Italiano, English, Português-BR, Français, Deutsch, 日本語, 한국어, 简体中文, 繁體中文）。
@@ -99,11 +108,14 @@
 - **模組開發、Romhacking 與工程架構：** [CTPache](https://github.com/CTPache)
 - **補丁安裝程式開發（Avalonia / Mara）：** [Worst Aqua Player](https://github.com/WorstAquaPlayer), [CTPache](https://github.com/CTPache), [legendaryX77](https://github.com/legendaryX77)
 - **UI 設計與文本調整：** [JauCR](https://github.com/JauCR), [CTPache](https://github.com/CTPache)
+- **立繪還原與美術修復：** [Tox](https://www.youtube.com/@tox2564)
 
 ### 在地化翻譯
 - 西班牙語：[Traducciones Kurain](https://github.com/Traducciones-Kurain/PWTrilogy-ESP/blob/master/README.md)
 - 義大利語：[Dragon Punk Team](https://dragonpunkteam.altervista.org/phoenix-wright-ace-attorney-trilogy/)
 
 ### 特別鳴謝
+- 感謝 [Pingo](https://github.com/Gabriel28020) 開發的原版對話歷史紀錄模組（History Mod）。
+- 感謝 [wheekz](https://github.com/Wheekz) 開發的 [AceAttorneyTrilogy-EvidenceTracker](https://github.com/Wheekz/AceAttorneyTrilogy-EvidenceTracker)（MIT），已原生整合用於偵探部分的證物出示紀錄。
 - 感謝 [Darkmet98](https://github.com/Darkmet98) 提供的 Mara 補丁函式庫與相關工具。
 - 感謝 **巧舟（Shu Takumi）** 創作出《*逆轉裁判*》系列。
